@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#183f2c">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Solsticio">
+    <title>Solsticio · Calor nocturno</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="assets/iconos/icon-192.png">
+    <link rel="icon" type="image/png" href="assets/iconos/icon-192.png">
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <div class="app">
+        <main id="game-screen" tabindex="-1">
+            <section class="screen welcome-screen active" data-screen="home" aria-labelledby="home-title">
+                <div class="welcome-sky" aria-hidden="true"></div>
+                <div class="welcome-content">
+                    <img class="game-logo" src="assets/Identidad/Identidad%20/5C9947ED-4F00-48F9-94DD-736F1E220021.png" alt="Logotipo de Solsticio">
+                    <p class="pixel-label">Plaza Ambrosio del Río</p>
+                    <h1 id="home-title">¿Qué pasa en la plaza<br>cuando baja el sol?</h1>
+                    <p class="intro-copy">Explora 18 espacios, sigue pistas con Pipe y Lily, y descubre por qué el calor que quedó en la ciudad todavía puede sentirse de noche.</p>
+                    <button class="pixel-button primary large" type="button" id="start-game">Comenzar recorrido <span aria-hidden="true">→</span></button>
+                    <div class="save-note" id="home-save-note">Tu progreso queda guardado en este dispositivo.</div>
+                    <button class="install-link" type="button" data-open-install>Agregar Solsticio a inicio</button>
+                </div>
+                <div class="welcome-character" aria-hidden="true">
+                    <img class="welcome-human sprite-image" src="assets/sprites/frames/human-idle.png" alt="">
+                    <img class="welcome-dog sprite-image" src="assets/sprites/frames/dog-idle.png" alt="">
+                    <span class="hello-bubble">¡Vamos!</span>
+                </div>
+            </section>
+
+            <section class="screen explore-screen" data-screen="explore" aria-labelledby="explore-title">
+                <header class="game-header">
+                    <button class="icon-button" type="button" data-nav="home" aria-label="Volver al inicio">←</button>
+                    <div class="location-name">
+                        <span>PLAZA AMBROSIO DEL RÍO</span>
+                        <strong id="explore-title">Entrada principal</strong>
+                    </div>
+                    <button class="mission-button" type="button" data-nav="missions" aria-label="Ver misiones">
+                        <span class="mission-icon">✦</span>
+                        <span id="mission-count">0/3</span>
+                    </button>
+                </header>
+
+                <div class="time-control" aria-label="Hora del recorrido">
+                    <button type="button" data-time="morning" class="active"><span>☀</span>Mañana</button>
+                    <button type="button" data-time="noon"><span>☼</span>Mediodía</button>
+                    <button type="button" data-time="afternoon"><span>◒</span>Tarde</button>
+                    <button type="button" data-time="night"><span>☾</span>Noche</button>
+                </div>
+
+                <div class="scene-stage">
+                    <img id="scene-image" src="assets/Pixel app/Pixel app/Plaza mañana/Entrada plaza mañana.png" alt="Entrada principal de la Plaza Ambrosio del Río en la mañana">
+                    <div class="scene-vignette" aria-hidden="true"></div>
+                    <div class="scene-position"><span id="space-number">01</span> / 18</div>
+                    <div class="ambient-chip" id="ambient-chip">Mañana · 08:00</div>
+                    <div class="story-bubble" id="story-bubble">
+                        <span class="speaker">Pipe y Lily</span>
+                        <p id="space-story">Antes de avanzar, mira los materiales que rodean el camino. ¿Cuál imaginas que conservaría calor más tiempo?</p>
+                    </div>
+                    <button class="scene-action" type="button" id="open-space-action" aria-label="Abrir actividad de este espacio">
+                        <span aria-hidden="true">!</span>
+                        <strong>Investigar</strong>
+                    </button>
+                    <div class="scene-characters" aria-label="Personajes de la escena">
+                        <img id="human-sprite" class="sprite-image" src="assets/sprites/frames/human-idle.png" alt="Pipe">
+                        <img id="dog-sprite" class="sprite-image" src="assets/sprites/frames/dog-idle.png" alt="Lily, la perrita">
+                    </div>
+                    <div class="missing-scene" id="missing-scene" hidden>
+                        <span>ESCENA PENDIENTE</span>
+                        <p>Este acercamiento aparece en ambos recorridos, pero una revisión lo marca sin imagen.</p>
+                        <small>No se sustituye por una escena inventada.</small>
+                    </div>
+                </div>
+
+                <div class="route-panel">
+                    <div class="route-status">
+                        <div><span>RECORRIDO</span><strong id="route-title">01 · Entrada principal</strong></div>
+                        <button type="button" id="toggle-route">Ver mapa</button>
+                    </div>
+                    <div class="route-progress" aria-hidden="true"><span id="route-progress-fill"></span></div>
+                    <div class="route-controls">
+                        <button class="pixel-button" type="button" id="previous-space">← Anterior</button>
+                        <button class="map-index" type="button" id="current-space-button">1 de 18</button>
+                        <button class="pixel-button primary" type="button" id="next-space">Siguiente →</button>
+                    </div>
+                    <div class="route-map" id="route-map" hidden></div>
+                </div>
+            </section>
+
+            <section class="screen missions-screen" data-screen="missions" aria-labelledby="missions-title">
+                <header class="game-header simple">
+                    <button class="icon-button" type="button" data-nav="explore" aria-label="Volver al recorrido">←</button>
+                    <div class="location-name"><span>TU CUADERNO DE CAMPO</span><strong id="missions-title">Misiones</strong></div>
+                    <span class="mission-total" id="mission-total">0 / 3</span>
+                </header>
+                <div class="missions-intro">
+                    <p class="pixel-label">Pequeñas preguntas, mejores decisiones</p>
+                    <h2>Completa las tres misiones</h2>
+                    <p>Las respuestas marcan progresos de aprendizaje. Son una invitación a observar, no una medición científica.</p>
+                </div>
+                <div class="mission-list" id="mission-list"></div>
+            </section>
+
+            <section class="screen notebook-screen" data-screen="notebook" aria-labelledby="notebook-title">
+                <header class="game-header simple">
+                    <button class="icon-button" type="button" data-nav="explore" aria-label="Volver al recorrido">←</button>
+                    <div class="location-name"><span>DATOS DE REFERENCIA</span><strong id="notebook-title">Cuaderno climático</strong></div>
+                    <span class="book-icon" aria-hidden="true">▣</span>
+                </header>
+                <div class="notebook-content">
+                    <article class="climate-card">
+                        <div class="climate-card-head">
+                            <div><span class="pixel-label">Indicador ARClim</span><h2>Noche más cálida</h2></div>
+                            <button type="button" class="refresh-button" id="refresh-climate"><span>↻</span> Actualizar</button>
+                        </div>
+                        <div class="climate-value"><strong id="climate-value">16,14</strong><span>°C</span></div>
+                        <dl id="climate-meta">
+                            <div><dt>Comuna</dt><dd>Providencia</dd></div>
+                            <div><dt>Periodo</dt><dd>Referencia histórica 1980–2010</dd></div>
+                            <div><dt>Unidad</dt><dd>Grados Celsius (°C)</dd></div>
+                            <div><dt>Fuente</dt><dd>ARClim · Ministerio del Medio Ambiente</dd></div>
+                            <div><dt>Consulta</dt><dd id="climate-date">5 dic 2026</dd></div>
+                        </dl>
+                        <p class="definition"><strong>Definición ARClim:</strong> temperatura mínima en el día de mayor temperatura mínima durante el periodo considerado.</p>
+                        <div class="data-warning">Dato climático de referencia calculado a partir de simulaciones. No es una medición actual ni un pronóstico en tiempo real.</div>
+                        <p class="climate-status" id="climate-status" role="status">Último dato disponible incorporado. Usa “Actualizar” para consultar ARClim.</p>
+                        <a href="https://arclim.mma.gob.cl/climate/ci_table" target="_blank" rel="noopener">Ver definición y catálogo de ARClim ↗</a>
+                    </article>
+
+                    <div class="glossary">
+                        <h3>Para conversar y observar</h3>
+                        <article><span>01</span><div><h4>Calor nocturno</h4><p>Forma de describir cómo la ciudad conserva o pierde calor al final del día. Las sensaciones del recorrido son observaciones del juego, no mediciones.</p></div></article>
+                        <article><span>02</span><div><h4>Temperatura mínima diaria</h4><p>Valor más bajo de temperatura registrado o calculado dentro de un día. En el indicador ARClim se usa para identificar la noche más cálida del periodo.</p></div></article>
+                        <article><span>03</span><div><h4>Referencia histórica</h4><p>Base climática usada para comparar. Los indicadores de ARClim para el periodo 1980–2010 no describen el tiempo reciente.</p></div></article>
+                    </div>
+                </div>
+            </section>
+
+            <section class="screen archive-screen" data-screen="archive" aria-labelledby="archive-title">
+                <header class="game-header simple">
+                    <button class="icon-button" type="button" data-nav="explore" aria-label="Volver al recorrido">←</button>
+                    <div class="location-name"><span>MATERIALES ORIGINALES</span><strong id="archive-title">Archivo visual</strong></div>
+                    <span class="book-icon" aria-hidden="true">◇</span>
+                </header>
+                <div class="archive-intro">
+                    <p class="pixel-label">Conservados como fuente del juego</p>
+                    <h2>El mundo detrás de Solsticio</h2>
+                    <p>Los archivos `.ai` y `.docx` se mantienen sin modificaciones. Estas vistas previas permiten revisarlos en el juego.</p>
+                </div>
+                <div class="archive-tabs" role="tablist" aria-label="Tipos de material">
+                    <button class="active" type="button" data-archive="identity">Identidad</button>
+                    <button type="button" data-archive="characters">Personajes</button>
+                    <button type="button" data-archive="vectors">Vectores</button>
+                    <button type="button" data-archive="route">Recorrido</button>
+                </div>
+                <div class="archive-grid" id="archive-grid"></div>
+            </section>
+        </main>
+
+        <nav class="bottom-nav" aria-label="Navegación del juego">
+            <button class="active" type="button" data-nav="explore"><span>⌖</span><small>Explorar</small></button>
+            <button type="button" data-nav="missions"><span>✦</span><small>Misiones</small></button>
+            <button type="button" data-nav="notebook"><span>▣</span><small>Cuaderno</small></button>
+            <button type="button" data-nav="archive"><span>◇</span><small>Archivo</small></button>
+        </nav>
+    </div>
+
+    <dialog class="mission-dialog" id="mission-dialog">
+        <button class="dialog-close" type="button" aria-label="Cerrar">×</button>
+        <div id="mission-content"></div>
+    </dialog>
+
+    <dialog class="install-dialog" id="install-dialog">
+        <button class="dialog-close" type="button" aria-label="Cerrar">×</button>
+        <img src="assets/Identidad/Identidad%20/8FBCCFEA-C0D6-464C-A2A5-337B6A5A9F9C.png" alt="">
+        <h2>Agregar a la pantalla de inicio</h2>
+        <ol>
+            <li>Abre Solsticio en <strong>Safari</strong> en tu iPhone.</li>
+            <li>Toca <strong>Compartir</strong> <span aria-hidden="true">↑</span>.</li>
+            <li>Elige <strong>“Añadir a pantalla de inicio”</strong>.</li>
+            <li>Confirma con <strong>Añadir</strong>.</li>
+        </ol>
+        <p>Esto instala un acceso PWA. No es una aplicación nativa de App Store.</p>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

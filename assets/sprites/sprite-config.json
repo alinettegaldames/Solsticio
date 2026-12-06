@@ -1,0 +1,33 @@
+{
+  "source": "../Pixel app/Pixel app/Personajes.png",
+  "sourceSize": [1920, 1080],
+  "note": "Coordenadas de recorte extraidas de la hoja original. Rectángulos: [x, y, ancho, alto]. Los PNG derivados conservan transparencia y no modifican la hoja.",
+  "human": {
+    "idle": [177, 28, 138, 276],
+    "turn": [494, 33, 130, 271],
+    "walk": [
+      [176, 331, 101, 179],
+      [294, 331, 99, 179],
+      [408, 331, 101, 179],
+      [523, 331, 101, 179],
+      [636, 332, 105, 178],
+      [752, 331, 113, 179],
+      [872, 331, 116, 178]
+    ],
+    "interact": [1009, 311, 136, 189],
+    "celebrate": [1612, 273, 126, 244]
+  },
+  "dog": {
+    "idle": [177, 544, 112, 185],
+    "turn": [468, 545, 169, 184],
+    "walk": [
+      [176, 765, 183, 133],
+      [395, 756, 120, 135],
+      [534, 753, 143, 145],
+      [699, 753, 186, 145],
+      [904, 753, 202, 145]
+    ],
+    "interact": [1048, 546, 112, 183],
+    "rest": [1133, 783, 180, 93]
+  }
+}

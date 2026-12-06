@@ -1,0 +1,26 @@
+{
+  "name": "Solsticio · Calor nocturno",
+  "short_name": "Solsticio",
+  "description": "Juego educativo en español para explorar la Plaza Ambrosio del Río y aprender sobre calor nocturno.",
+  "lang": "es-CL",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#fdf9ed",
+  "theme_color": "#183f2c",
+  "icons": [
+    {
+      "src": "assets/iconos/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/iconos/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
