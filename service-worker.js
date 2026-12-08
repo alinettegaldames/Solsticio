@@ -1,4 +1,4 @@
-const CACHE_NAME = "solsticio-v2";
+const CACHE_NAME = "solsticio-v3";
 const APP_SHELL = [
     "./",
     "./index.html",
@@ -7,8 +7,8 @@ const APP_SHELL = [
     "./manifest.webmanifest",
     "./assets/iconos/icon-192.png",
     "./assets/iconos/icon-512.png",
-    "./assets/Identidad/Identidad /5C9947ED-4F00-48F9-94DD-736F1E220021.png",
-    "./assets/Identidad/Identidad /8FBCCFEA-C0D6-464C-A2A5-337B6A5A9F9C.png",
+    "./assets/Identidad/Identidad/5C9947ED-4F00-48F9-94DD-736F1E220021.png",
+    "./assets/Identidad/Identidad/8FBCCFEA-C0D6-464C-A2A5-337B6A5A9F9C.png",
     "./assets/sprites/sprite-config.json",
     "./assets/sprites/frames/human-idle.png",
     "./assets/sprites/frames/human-turn.png",
@@ -30,7 +30,7 @@ const APP_SHELL = [
     "./assets/sprites/frames/dog-walk-5.png",
     "./assets/sprites/frames/dog-interact.png",
     "./assets/sprites/frames/dog-rest.png",
-    "./assets/Pixel app/Pixel app/Plaza mañana/Entrada plaza mañana.png"
+    "./assets/Pixel app/Pixel app/Plaza mañana/Entrada plaza mañana.png"
 ];
 
 self.addEventListener("install", (event) => {

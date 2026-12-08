@@ -1,13 +1,13 @@
 const pixelRoot = "assets/Pixel app/Pixel app/";
-const identityRoot = "assets/Identidad/Identidad /";
+const identityRoot = "assets/Identidad/Identidad/";
 const vectorRoot = "assets/VECTORES/VECTORES/";
 
 const routes = [
     {
         name: "Entrada principal",
         story: "Antes de avanzar, observa los materiales que rodean el camino. ¿Algo parecido podría conservar calor después de caer el sol?",
-        morning: "Plaza mañana/Entrada plaza mañana.png",
-        noon: "Plaza medio día/Entrada plaza.png",
+        morning: "Plaza mañana/Entrada plaza mañana.png",
+        noon: "Plaza medio día/Entrada plaza.png",
         afternoon: "Plaza tarde/Entrada plaza tarde.png",
         night: "Plaza noche/Entrada plaza.png",
         mission: 1
@@ -15,64 +15,64 @@ const routes = [
     {
         name: "Cruce hacia la plaza",
         story: "Desde el cruce se ven varios espacios abiertos. La sombra, la vegetación y el pavimento no ofrecen la misma sensación al recorrerlos.",
-        morning: "Plaza mañana/Plaza soleada con fuente y jardines.png",
-        noon: "Plaza medio día/Plaza ajardinada con fuente y paso de cebra.png",
+        morning: "Plaza mañana/Plaza soleada con fuente y jardines.png",
+        noon: "Plaza medio día/Plaza ajardinada con fuente y paso de cebra.png",
         afternoon: "Plaza tarde/Plaza dorada al atardecer.png",
         night: "Plaza noche/Parque nocturno con fuente iluminada.png"
     },
     {
         name: "Entrada lateral",
         story: "Esta entrada da acceso a la caseta. Fíjate en qué sectores reciben sol directo y cuáles quedan protegidos.",
-        morning: "Plaza mañana/Entrada derecha mañana.png",
-        noon: "Plaza medio día/Entrada derecha.png",
+        morning: "Plaza mañana/Entrada derecha mañana.png",
+        noon: "Plaza medio día/Entrada derecha.png",
         afternoon: "Plaza tarde/Entrada derecha.png",
         night: "Plaza noche/Entrada derecha noche.png"
     },
     {
         name: "Acceso zona izquierda",
         story: "Los árboles y las bancas cambian la experiencia del camino. Observa primero; compara después.",
-        morning: "Plaza mañana/Entrada zona izquierda mañana.png",
-        noon: "Plaza medio día/Entrada zona izquierda.png",
+        morning: "Plaza mañana/Entrada zona izquierda mañana.png",
+        noon: "Plaza medio día/Entrada zona izquierda.png",
         afternoon: "Plaza tarde/Entrada zona izquierda tarde.png",
         night: "Plaza noche/Entrada zona izquierda noche.png"
     },
     {
         name: "Pasillo lateral",
         story: "El recorrido lateral conecta zonas más abiertas con otras bajo los árboles. No todas mantienen el mismo color ni la misma sombra.",
-        morning: "Plaza mañana/Pasillo zona izquierda mañana.png",
-        noon: "Plaza medio día/Pasillo zona izquierda.png",
+        morning: "Plaza mañana/Pasillo zona izquierda mañana.png",
+        noon: "Plaza medio día/Pasillo zona izquierda.png",
         afternoon: "Plaza tarde/Zoom zona izquierda tarde.png",
         night: "Plaza noche/Pasillo zona izquierda noche.png"
     },
     {
         name: "Zona izquierda",
         story: "Una zona para detenerse. ¿Qué te gustaría medir aquí para separar una sensación de una observación con datos?",
-        morning: "Plaza mañana/Zoom zona izquierda mañana.png",
-        noon: "Plaza medio día/Zoom zona izquierda.png",
+        morning: "Plaza mañana/Zoom zona izquierda mañana.png",
+        noon: "Plaza medio día/Zoom zona izquierda.png",
         afternoon: "Plaza tarde/Zoom zona izquierda tarde.png",
         night: "Plaza noche/Zoom zona izquierda noche.png"
     },
     {
         name: "Centro de la plaza",
         story: "Este es el punto de referencia. Recuerda la apariencia de la plaza al mediodía y compárala con la noche.",
-        morning: "Plaza mañana/Centro plaza mañana.png",
-        noon: "Plaza medio día/Centro plaza.png",
+        morning: "Plaza mañana/Centro plaza mañana.png",
+        noon: "Plaza medio día/Centro plaza.png",
         afternoon: "Plaza tarde/Centro plaza tarde.png",
         night: "Plaza noche/Centro plaza noche.png"
     },
     {
         name: "Acercamiento a la fuente",
         story: "El agua, la piedra y las plantas aparecen juntas. En una investigación, habría que observar cada material por separado.",
-        morning: "Plaza mañana/Plaza mañana fuente.png",
-        noon: "Plaza medio día/Plaza fuente.png",
+        morning: "Plaza mañana/Plaza mañana fuente.png",
+        noon: "Plaza medio día/Plaza fuente.png",
         afternoon: "Plaza tarde/Plaza tardefuente.png",
         night: "Plaza noche/Plaza noche fuente.png"
     },
     {
         name: "Juegos infantiles",
         story: "El juego también necesita lugares cómodos. Mira las superficies, los recorridos y los sitios donde se puede descansar.",
-        morning: "Plaza mañana/Juegos mañana.png",
-        noon: "Plaza medio día/Juegos.png",
+        morning: "Plaza mañana/Juegos mañana.png",
+        noon: "Plaza medio día/Juegos.png",
         afternoon: "Plaza tarde/Juegos tarde.png",
         night: "Plaza noche/Juegos noche.png"
     },
@@ -84,40 +84,40 @@ const routes = [
     {
         name: "Columpios",
         story: "Vista lateral original de la zona de juegos. La colección no incluye una imagen individual identificada como “columpios”.",
-        morning: "Plaza mañana/Juegos izquierda mañana.png",
-        noon: "Plaza medio día/Juegos izquierda.png",
+        morning: "Plaza mañana/Juegos izquierda mañana.png",
+        noon: "Plaza medio día/Juegos izquierda.png",
         afternoon: "Plaza tarde/Juegos izquierda tarde.png",
         night: "Plaza noche/Juegos izquierda noche.png"
     },
     {
         name: "Resbalines",
         story: "Vista original del lado opuesto de los juegos. La colección no incluye una imagen individual identificada como “resbalines”.",
-        morning: "Plaza mañana/Juegos derecha mañana.png",
-        noon: "Plaza medio día/Juegos derecha.png",
+        morning: "Plaza mañana/Juegos derecha mañana.png",
+        noon: "Plaza medio día/Juegos derecha.png",
         afternoon: "Plaza tarde/Juegos derecha tarde.png",
         night: "Plaza noche/Juegos derecha noche.png"
     },
     {
         name: "Cartel de la plaza",
         story: "Este cartel identifica la plaza. Es también un buen punto para compartir recomendaciones con las personas del barrio.",
-        morning: "Plaza mañana/Placa de Plaza mañana.png",
-        noon: "Plaza medio día/Placa de Plaza.png",
+        morning: "Plaza mañana/Placa de Plaza mañana.png",
+        noon: "Plaza medio día/Placa de Plaza.png",
         afternoon: "Plaza tarde/Placa de Plaza tarde.png",
         night: "Plaza noche/Placa de Plaza noche.png"
     },
     {
         name: "Caseta municipal",
         story: "La caseta ofrece un lugar para conversar con el barrio. Aquí empieza el recorrido interior.",
-        morning: "Plaza mañana/Caseta mañana.png",
-        noon: "Plaza medio día/Caseta.png",
+        morning: "Plaza mañana/Caseta mañana.png",
+        noon: "Plaza medio día/Caseta.png",
         afternoon: "Plaza tarde/Caseta tarde.png",
         night: "Plaza noche/Caseta noche.png"
     },
     {
         name: "Vista desde la caseta",
         story: "Desde este computador podemos consultar un indicador climático. ARClim describe datos de referencia, no el tiempo actual.",
-        morning: "Plaza mañana/Oficina municipal con vista al parque (1).png",
-        noon: "Plaza medio día/Oficina municipal con parque soleado.png",
+        morning: "Plaza mañana/Oficina municipal con vista al parque (1).png",
+        noon: "Plaza medio día/Oficina municipal con parque soleado.png",
         afternoon: "Plaza tarde/Ventana municipal al atardecer.png",
         night: "Plaza noche/Oficina Municipal Bajo la Luna.png",
         mission: 2
@@ -130,18 +130,18 @@ const routes = [
     {
         name: "Edificio exterior",
         story: "La fachada es otro material del entorno urbano. Observa su apariencia sin asumir cómo se comporta térmicamente.",
-        morning: "Plaza mañana/Entrada de Ladrillo al Amanecer.png",
-        noon: "Plaza medio día/Entrada de Ladrillo con Flores y Sombras.png",
+        morning: "Plaza mañana/Entrada de Ladrillo al Amanecer.png",
+        noon: "Plaza medio día/Entrada de Ladrillo con Flores y Sombras.png",
         afternoon: "Plaza tarde/Entrada al atardecer con flores rosas.png",
-        night: "Plaza noche/Entrada nocturna con flores y luces cálidas.png"
+        night: "Plaza noche/Entrada nocturna con flores y luces cálidas.png"
     },
     {
         name: "Habitación",
         story: "El recorrido termina dentro. Propón una mejora para la plaza y explica por qué te gustaría probarla.",
-        morning: "Plaza mañana/Copia de Copia de Copia de Habitación retro acogedora con rincón para mascotas.png",
-        noon: "Plaza medio día/Copia de Copia de Habitación retro acogedora con rincón para mascotas.png",
-        afternoon: "Plaza tarde/Habitación retro acogedora con rincón para mascotas.png",
-        night: "Plaza noche/Copia de Habitación retro acogedora con rincón para mascotas.png",
+        morning: "Plaza mañana/Copia de Copia de Copia de Habitación retro acogedora con rincón para mascotas.png",
+        noon: "Plaza medio día/Copia de Copia de Habitación retro acogedora con rincón para mascotas.png",
+        afternoon: "Plaza tarde/Habitación retro acogedora con rincón para mascotas.png",
+        night: "Plaza noche/Copia de Habitación retro acogedora con rincón para mascotas.png",
         mission: 3
     }
 ];
@@ -213,7 +213,7 @@ const archive = {
         ["Globos de texto", "assets/Archivo visual/vectores/GLOBOS DE TEXTO.ai.png", "Globos de diálogo originales.", `${vectorRoot}GLOBOS DE TEXTO.ai`, ""]
     ],
     route: [
-        ["Recorrido.docx", "assets/Pixel app/Pixel app/Plaza mañana/Plaza mañana.png", "Versión base del recorrido visual de 18 espacios.", `${pixelRoot}Recorrido.docx`, ""],
+        ["Recorrido.docx", "assets/Pixel app/Pixel app/Plaza mañana/Plaza mañana.png", "Versión base del recorrido visual de 18 espacios.", `${pixelRoot}Recorrido.docx`, ""],
         ["Recorrido(1).docx", "assets/Pixel app/Pixel app/Plaza noche/Plaza noche.png", "Revisión con los espacios 10 y 16 marcados como pendientes.", `${pixelRoot}Recorrido(1).docx`, ""]
     ]
 };
