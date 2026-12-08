@@ -1,0 +1,150 @@
+// Solsticio para iPad (Swift Playgrounds). Lo genera scripts/build-ipad.mjs.
+// Muestra el juego web (carpeta www) dentro de una WKWebView, igual que los APK de Android.
+
+import SwiftUI
+import WebKit
+import UniformTypeIdentifiers
+
+// "portrait" = versión vertical · "landscape" = versión horizontal
+let LAYOUT = "__LAYOUT__"
+
+@main
+struct SolsticioApp: App {
+    @Environment(\.scenePhase) private var phase
+    @StateObject private var game = GameWeb()
+
+    var body: some Scene {
+        WindowGroup {
+            GeometryReader { geo in
+                let size = gameSize(geo.size)
+                ZStack {
+                    Color.black
+                    GameView(web: game.web)
+                        .frame(width: size.width, height: size.height)
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+            }
+            .ignoresSafeArea()
+            .statusBarHidden(true)
+            .persistentSystemOverlays(.hidden)
+            .onChange(of: phase) { newPhase in
+                // Al salir de la app se detiene la música; al volver, sigue
+                game.send(newPhase == .active ? "solsticio-resume" : "solsticio-pause")
+            }
+        }
+    }
+
+    // Si el iPad está girado al revés de la versión, el juego se muestra centrado con su forma correcta
+    func gameSize(_ s: CGSize) -> CGSize {
+        if LAYOUT == "portrait" && s.width > s.height {
+            return CGSize(width: min(s.width, s.height * 0.62), height: s.height)
+        }
+        if LAYOUT == "landscape" && s.height > s.width {
+            return CGSize(width: s.width, height: min(s.height, s.width * 0.62))
+        }
+        return s
+    }
+}
+
+struct GameView: UIViewRepresentable {
+    let web: WKWebView
+    func makeUIView(context: Context) -> WKWebView { web }
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+}
+
+@MainActor
+final class GameWeb: ObservableObject {
+    let web: WKWebView
+
+    init() {
+        let config = WKWebViewConfiguration()
+        // Los archivos del juego se sirven como "solsticio://localhost/…" (mismo origen: guardado, música y efectos funcionan)
+        config.setURLSchemeHandler(BundleFiles(), forURLScheme: "solsticio")
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        // Evita el menú de copiar/lupa al mantener presionado
+        let css = "html,body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}"
+        let js = "var s=document.createElement('style');s.textContent='\(css)';document.documentElement.appendChild(s);"
+        config.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+
+        web = WKWebView(frame: .zero, configuration: config)
+        web.isOpaque = false
+        web.backgroundColor = .black
+        web.scrollView.backgroundColor = .black
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.scrollView.bounces = false
+        web.allowsLinkPreview = false
+        web.load(URLRequest(url: URL(string: "solsticio://localhost/index.html")!))
+    }
+
+    func send(_ event: String) {
+        web.evaluateJavaScript("window.dispatchEvent(new Event('\(event)'))", completionHandler: nil)
+    }
+}
+
+// Entrega los archivos de la carpeta www (con soporte de rangos para la música)
+final class BundleFiles: NSObject, WKURLSchemeHandler {
+    let root: URL = Bundle.module.url(forResource: "www", withExtension: nil)!
+
+    static let types: [String: String] = [
+        "html": "text/html", "css": "text/css", "js": "text/javascript", "json": "application/json",
+        "webmanifest": "application/manifest+json", "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
+        "gif": "image/gif", "webp": "image/webp", "svg": "image/svg+xml", "mp3": "audio/mpeg", "wav": "audio/wav",
+        "ttf": "font/ttf", "otf": "font/otf", "woff": "font/woff", "woff2": "font/woff2"
+    ]
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url else { return }
+        var path = url.path
+        if path.isEmpty || path == "/" { path = "/index.html" }
+        let file = root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
+
+        guard file.path.hasPrefix(root.standardizedFileURL.path),
+              let data = try? Data(contentsOf: file, options: .alwaysMapped) else {
+            let missing = HTTPURLResponse(url: url, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: [:])!
+            task.didReceive(missing)
+            task.didFinish()
+            return
+        }
+
+        let ext = file.pathExtension.lowercased()
+        let mime = BundleFiles.types[ext] ?? UTType(filenameExtension: ext)?.preferredMIMEType ?? "application/octet-stream"
+        var headers = ["Content-Type": mime, "Accept-Ranges": "bytes", "Cache-Control": "no-cache"]
+        var status = 200
+        var body = data
+        if let header = task.request.value(forHTTPHeaderField: "Range"), let range = byteRange(header, count: data.count) {
+            body = data.subdata(in: range)
+            status = 206
+            headers["Content-Range"] = "bytes \(range.lowerBound)-\(range.upperBound - 1)/\(data.count)"
+        }
+        headers["Content-Length"] = String(body.count)
+
+        let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
+        task.didReceive(response)
+        task.didReceive(body)
+        task.didFinish()
+    }
+
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+
+    // "bytes=inicio-fin", "bytes=inicio-" o "bytes=-cantidad"
+    func byteRange(_ header: String, count: Int) -> Range<Int>? {
+        guard header.hasPrefix("bytes="), count > 0 else { return nil }
+        let parts = header.dropFirst(6).split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 2 else { return nil }
+        let start: Int
+        var end: Int
+        if parts[0].isEmpty {
+            guard let n = Int(parts[1]) else { return nil }
+            start = max(0, count - n)
+            end = count - 1
+        } else {
+            guard let s = Int(parts[0]) else { return nil }
+            start = s
+            end = Int(parts[1]) ?? (count - 1)
+        }
+        end = min(end, count - 1)
+        guard start >= 0, start <= end else { return nil }
+        return start..<(end + 1)
+    }
+}

@@ -1,195 +1,261 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-layout="auto">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#183f2c">
+    <meta name="theme-color" content="#0f3d32">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Solsticio">
-    <title>Solsticio · Calor nocturno</title>
+    <title>Solsticio · La ciudad no se enfría</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="assets/iconos/icon-192.png">
     <link rel="icon" type="image/png" href="assets/iconos/icon-192.png">
     <link rel="stylesheet" href="style.css">
+    <script src="config.js"></script>
+    <script src="sound.js" defer></script>
     <script src="app.js" defer></script>
 </head>
 <body>
-    <div class="app">
-        <main id="game-screen" tabindex="-1">
-            <section class="screen welcome-screen active" data-screen="home" aria-labelledby="home-title">
-                <div class="welcome-sky" aria-hidden="true"></div>
-                <div class="welcome-content">
-                    <img class="game-logo" src="assets/Identidad/Identidad/5C9947ED-4F00-48F9-94DD-736F1E220021.png" alt="Logotipo de Solsticio">
-                    <p class="pixel-label">Plaza Ambrosio del Río</p>
-                    <h1 id="home-title">¿Qué pasa en la plaza<br>cuando baja el sol?</h1>
-                    <p class="intro-copy">Explora 18 espacios, sigue pistas con Pipe y Lily, y descubre por qué el calor que quedó en la ciudad todavía puede sentirse de noche.</p>
-                    <button class="pixel-button primary large" type="button" id="start-game">Comenzar recorrido <span aria-hidden="true">→</span></button>
-                    <div class="save-note" id="home-save-note">Tu progreso queda guardado en este dispositivo.</div>
-                    <button class="install-link" type="button" data-open-install>Agregar Solsticio a inicio</button>
-                </div>
-                <div class="welcome-character" aria-hidden="true">
-                    <img class="welcome-human sprite-image" src="assets/sprites/frames/human-idle.png" alt="">
-                    <img class="welcome-dog sprite-image" src="assets/sprites/frames/dog-idle.png" alt="">
-                    <span class="hello-bubble">¡Vamos!</span>
-                </div>
-            </section>
+<div class="app" id="app">
 
-            <section class="screen explore-screen" data-screen="explore" aria-labelledby="explore-title">
-                <header class="game-header">
-                    <button class="icon-button" type="button" data-nav="home" aria-label="Volver al inicio">←</button>
-                    <div class="location-name">
-                        <span>PLAZA AMBROSIO DEL RÍO</span>
-                        <strong id="explore-title">Entrada principal</strong>
+    <!-- ===== Título ===== -->
+    <section class="screen welcome-screen active" data-screen="home" aria-labelledby="home-title">
+        <div class="welcome-sky" aria-hidden="true"></div>
+        <div class="welcome-content">
+            <img class="game-logo" src="assets/Identidad/Identidad/5C9947ED-4F00-48F9-94DD-736F1E220021.png" alt="Solsticio">
+            <p class="pixel-label">Un videojuego de La ciudad no se enfría</p>
+            <h1 id="home-title">¿Va a refrescar<br>esta noche?</h1>
+            <p class="intro-copy">Acompaña a Pipe y Lily por la Plaza Ambrosio del Río, de la mañana a la noche, y descubre por qué el calor sigue ahí cuando baja el sol.</p>
+            <div class="home-actions">
+                <button class="img-button" type="button" id="start-game"><img src="assets/ui/btn-jugar.png" alt="Jugar"></button>
+                <button class="img-button" type="button" id="continue-game" hidden><img src="assets/ui/btn-continuar.png" alt="Continuar"></button>
+            </div>
+            <div class="save-note" id="home-save-note">Tu progreso se guarda en este dispositivo.</div>
+        </div>
+        <div class="welcome-character" aria-hidden="true">
+            <img class="welcome-human sprite-image" src="assets/sprites/frames/human-idle.png" alt="">
+            <img class="welcome-dog sprite-image" src="assets/sprites/frames/dog-idle.png" alt="">
+            <img class="hello-bubble" src="assets/ui/globos/globo-hello.png" alt="¡Hola!">
+        </div>
+    </section>
+
+    <!-- ===== Introducción (animada) ===== -->
+    <section class="screen intro-screen" data-screen="intro" aria-label="Introducción">
+        <div class="intro-film" id="intro-film">
+            <div class="intro-backdrop" id="intro-backdrop" style="background-image:url('assets/intro/despertando-1.png')"></div>
+            <img class="intro-shot" id="intro-image" src="assets/intro/despertando-1.png" alt="">
+            <img class="intro-shot next" id="intro-image-next" alt="">
+        </div>
+        <button type="button" class="skip-button" id="intro-skip">Saltar ▸▸</button>
+        <div class="intro-caption" id="intro-caption">
+            <p class="pixel-label" id="intro-step">1 / 4</p>
+            <p id="intro-line"></p>
+            <img class="dialog-arrow" src="assets/ui/flecha-abajo.png" alt="" id="intro-arrow" hidden>
+        </div>
+    </section>
+
+    <!-- ===== Juego ===== -->
+    <div class="game-shell" id="game-shell" hidden>
+        <header class="game-header">
+            <div class="location-name">
+                <span id="location-zone">PLAZA AMBROSIO DEL RÍO</span>
+                <strong id="explore-title">Habitación</strong>
+            </div>
+            <div class="hearts" id="hearts" aria-label="Corazones de cuidado"></div>
+            <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="game-menu"><i aria-hidden="true"></i><span>Menú</span><b class="nav-dot" id="dot-menu" hidden></b></button>
+        </header>
+
+        <main class="game-main" id="game-screen" tabindex="-1">
+            <!-- Explorar: mapa caminable + escenas -->
+            <section class="screen explore-screen active" data-screen="explore" aria-labelledby="explore-title">
+                <div class="world" id="world" aria-label="Mapa de la plaza">
+                    <div class="world-camera" id="world-camera">
+                        <img class="world-map" id="world-map" alt="Plano ilustrado de la Plaza Ambrosio del Río">
+                        <div class="world-pois" id="world-pois"></div>
+                        <div class="actor lily" id="actor-lily"><img class="actor-alert" id="lily-alert" src="assets/ui/obj-calor.png" alt="Lily tiene calor" hidden><img class="sprite-image" id="lily-img" src="assets/sprites/frames/dog-idle.png" alt="Lily"></div>
+                        <div class="actor pipe" id="actor-pipe">
+                            <img class="actor-alert" id="pipe-alert" src="assets/ui/ico-alerta.png" alt="" hidden>
+                            <img class="sprite-image" id="pipe-img" src="assets/sprites/frames/human-idle.png" alt="Pipe">
+                        </div>
                     </div>
-                    <button class="mission-button" type="button" data-nav="missions" aria-label="Ver misiones">
-                        <span class="mission-icon">✦</span>
-                        <span id="mission-count">0/3</span>
-                    </button>
-                </header>
-
-                <div class="time-control" aria-label="Hora del recorrido">
-                    <button type="button" data-time="morning" class="active"><span>☀</span>Mañana</button>
-                    <button type="button" data-time="noon"><span>☼</span>Mediodía</button>
-                    <button type="button" data-time="afternoon"><span>◒</span>Tarde</button>
-                    <button type="button" data-time="night"><span>☾</span>Noche</button>
+                    <div class="objective" id="objective" role="button" tabindex="0" aria-label="Objetivo de la misión (toca para ver u ocultar)">
+                        <img src="assets/ui/ico-misiones.png" alt="">
+                        <div><span id="mission-step-label">MISIÓN 1 · MAÑANA</span><strong id="mission-step-text"></strong></div>
+                        <div class="lily-meter" id="lily-meter" title="Calor de Lily y botellas de agua">
+                            <img src="assets/ui/obj-calor.png" alt="">
+                            <span class="meter-label">Lily</span>
+                            <div class="heat-bar" role="meter" aria-label="Calor de Lily" aria-valuemin="0" aria-valuemax="100"><i id="heat-fill"></i></div>
+                            <span class="water-count"><img src="assets/ui/obj-agua.png" alt="Botellas de agua"><b id="water-count">2</b></span>
+                        </div>
+                    </div>
+                    <div class="place-banner" id="place-banner" hidden></div>
+                    <img class="edge-pin" id="edge-pin" src="assets/ui/ico-ubicacion.png" alt="" hidden>
+                    <div class="pad" id="pad" aria-label="Flechas para caminar">
+                        <button type="button" data-dir="up" aria-label="Arriba"><img src="assets/ui/flecha-arriba.png" alt=""></button>
+                        <button type="button" data-dir="left" aria-label="Izquierda"><img src="assets/ui/flecha-izquierda.png" alt=""></button>
+                        <button type="button" data-dir="right" aria-label="Derecha"><img src="assets/ui/flecha-derecha.png" alt=""></button>
+                        <button type="button" data-dir="down" aria-label="Abajo"><img src="assets/ui/flecha-abajo.png" alt=""></button>
+                    </div>
+                    <button type="button" class="a-button" id="a-button" disabled><img src="assets/ui/ico-interactuar.png" alt=""><span id="a-label">Entrar</span></button>
                 </div>
 
-                <div class="scene-stage">
-                    <img id="scene-image" src="assets/Pixel app/Pixel app/Plaza mañana/Entrada plaza mañana.png" alt="Entrada principal de la Plaza Ambrosio del Río en la mañana">
-                    <div class="scene-vignette" aria-hidden="true"></div>
-                    <div class="scene-position"><span id="space-number">01</span> / 18</div>
+                <div class="scene-view" id="scene-view" hidden>
+                    <div class="scene-backdrop" id="scene-backdrop" aria-hidden="true"></div>
+                    <div class="scene-frame" id="scene-stage">
+                        <div class="scene-canvas" id="scene-canvas">
+                            <img id="scene-image" alt="">
+                            <img class="scene-prop sprite-image" id="scene-prop" alt="" hidden>
+                            <div class="hotspots" id="hotspots"></div>
+                        </div>
+                    </div>
                     <div class="ambient-chip" id="ambient-chip">Mañana · 08:00</div>
-                    <div class="story-bubble" id="story-bubble">
-                        <span class="speaker">Pipe y Lily</span>
-                        <p id="space-story">Antes de avanzar, mira los materiales que rodean el camino. ¿Cuál imaginas que conservaría calor más tiempo?</p>
+                    <div class="scene-bar">
+                        <div class="objective small" id="scene-objective" role="button" tabindex="0" aria-label="Objetivo de la misión (toca para ver u ocultar)">
+                            <img src="assets/ui/ico-misiones.png" alt="">
+                            <div><span id="scene-step-label"></span><strong id="scene-step-text"></strong></div>
+                        </div>
+                        <div class="scene-actions" id="scene-actions"></div>
                     </div>
-                    <button class="scene-action" type="button" id="open-space-action" aria-label="Abrir actividad de este espacio">
-                        <span aria-hidden="true">!</span>
-                        <strong>Investigar</strong>
-                    </button>
-                    <div class="scene-characters" aria-label="Personajes de la escena">
-                        <img id="human-sprite" class="sprite-image" src="assets/sprites/frames/human-idle.png" alt="Pipe">
-                        <img id="dog-sprite" class="sprite-image" src="assets/sprites/frames/dog-idle.png" alt="Lily, la perrita">
-                    </div>
-                    <div class="missing-scene" id="missing-scene" hidden>
-                        <span>ESCENA PENDIENTE</span>
-                        <p>Este acercamiento aparece en ambos recorridos, pero una revisión lo marca sin imagen.</p>
-                        <small>No se sustituye por una escena inventada.</small>
-                    </div>
-                </div>
-
-                <div class="route-panel">
-                    <div class="route-status">
-                        <div><span>RECORRIDO</span><strong id="route-title">01 · Entrada principal</strong></div>
-                        <button type="button" id="toggle-route">Ver mapa</button>
-                    </div>
-                    <div class="route-progress" aria-hidden="true"><span id="route-progress-fill"></span></div>
-                    <div class="route-controls">
-                        <button class="pixel-button" type="button" id="previous-space">← Anterior</button>
-                        <button class="map-index" type="button" id="current-space-button">1 de 18</button>
-                        <button class="pixel-button primary" type="button" id="next-space">Siguiente →</button>
-                    </div>
-                    <div class="route-map" id="route-map" hidden></div>
                 </div>
             </section>
 
+            <!-- Misiones -->
             <section class="screen missions-screen" data-screen="missions" aria-labelledby="missions-title">
-                <header class="game-header simple">
-                    <button class="icon-button" type="button" data-nav="explore" aria-label="Volver al recorrido">←</button>
-                    <div class="location-name"><span>TU CUADERNO DE CAMPO</span><strong id="missions-title">Misiones</strong></div>
-                    <span class="mission-total" id="mission-total">0 / 3</span>
-                </header>
                 <div class="missions-intro">
-                    <p class="pixel-label">Pequeñas preguntas, mejores decisiones</p>
-                    <h2>Completa las tres misiones</h2>
-                    <p>Las respuestas marcan progresos de aprendizaje. Son una invitación a observar, no una medición científica.</p>
+                    <img class="tab-art" src="assets/ui/tab-misiones.png" alt="">
+                    <h2 id="missions-title">Misiones del día</h2>
+                    <p>Cuatro momentos, una pregunta: ¿va a refrescar esta noche? Las respuestas no restan: siempre puedes volver a intentarlo.</p>
                 </div>
                 <div class="mission-list" id="mission-list"></div>
             </section>
 
-            <section class="screen notebook-screen" data-screen="notebook" aria-labelledby="notebook-title">
-                <header class="game-header simple">
-                    <button class="icon-button" type="button" data-nav="explore" aria-label="Volver al recorrido">←</button>
-                    <div class="location-name"><span>DATOS DE REFERENCIA</span><strong id="notebook-title">Cuaderno climático</strong></div>
-                    <span class="book-icon" aria-hidden="true">▣</span>
-                </header>
-                <div class="notebook-content">
-                    <article class="climate-card">
-                        <div class="climate-card-head">
-                            <div><span class="pixel-label">Indicador ARClim</span><h2>Noche más cálida</h2></div>
-                            <button type="button" class="refresh-button" id="refresh-climate"><span>↻</span> Actualizar</button>
-                        </div>
-                        <div class="climate-value"><strong id="climate-value">16,14</strong><span>°C</span></div>
-                        <dl id="climate-meta">
-                            <div><dt>Comuna</dt><dd>Providencia</dd></div>
-                            <div><dt>Periodo</dt><dd>Referencia histórica 1980–2010</dd></div>
-                            <div><dt>Unidad</dt><dd>Grados Celsius (°C)</dd></div>
-                            <div><dt>Fuente</dt><dd>ARClim · Ministerio del Medio Ambiente</dd></div>
-                            <div><dt>Consulta</dt><dd id="climate-date">5 dic 2026</dd></div>
-                        </dl>
-                        <p class="definition"><strong>Definición ARClim:</strong> temperatura mínima en el día de mayor temperatura mínima durante el periodo considerado.</p>
-                        <div class="data-warning">Dato climático de referencia calculado a partir de simulaciones. No es una medición actual ni un pronóstico en tiempo real.</div>
-                        <p class="climate-status" id="climate-status" role="status">Último dato disponible incorporado. Usa “Actualizar” para consultar ARClim.</p>
-                        <a href="https://arclim.mma.gob.cl/climate/ci_table" target="_blank" rel="noopener">Ver definición y catálogo de ARClim ↗</a>
-                    </article>
+            <!-- Mapa -->
+            <section class="screen map-screen" data-screen="map" aria-labelledby="map-title">
+                <div class="missions-intro">
+                    <img class="tab-art" src="assets/ui/tab-mapa.png" alt="">
+                    <h2 id="map-title">Mapa de la plaza</h2>
+                    <p id="map-lock-note">Lee el cartel de la plaza para habilitar el mapa.</p>
+                </div>
+                <div class="map-board">
+                    <div class="map-image-wrap" id="map-image-wrap">
+                        <img id="map-image" alt="Vista aérea ilustrada de la Plaza Ambrosio del Río">
+                        <div id="map-pins"></div>
+                    </div>
+                    <div class="map-list" id="map-list"></div>
+                </div>
+            </section>
 
-                    <div class="glossary">
-                        <h3>Para conversar y observar</h3>
-                        <article><span>01</span><div><h4>Calor nocturno</h4><p>Forma de describir cómo la ciudad conserva o pierde calor al final del día. Las sensaciones del recorrido son observaciones del juego, no mediciones.</p></div></article>
-                        <article><span>02</span><div><h4>Temperatura mínima diaria</h4><p>Valor más bajo de temperatura registrado o calculado dentro de un día. En el indicador ARClim se usa para identificar la noche más cálida del periodo.</p></div></article>
-                        <article><span>03</span><div><h4>Referencia histórica</h4><p>Base climática usada para comparar. Los indicadores de ARClim para el periodo 1980–2010 no describen el tiempo reciente.</p></div></article>
+            <!-- Diario -->
+            <section class="screen notebook-screen" data-screen="diary" aria-labelledby="diary-title">
+                <div class="missions-intro">
+                    <img class="tab-art" src="assets/ui/tab-diario.png" alt="">
+                    <h2 id="diary-title">Diario de Pipe</h2>
+                    <p>Lo que observamos durante el día. Las lecturas son <strong>datos del juego</strong> (ilustrativos); el dato de ARClim es un <strong>dato real</strong>.</p>
+                </div>
+                <div class="notebook-content">
+                    <article class="climate-card" id="climate-card"></article>
+                    <div class="diary-side">
+                        <div class="glossary">
+                            <h3>Lecturas de sensación</h3>
+                            <div class="readings-table" id="readings-table"></div>
+                            <p class="prediction-note" id="prediction-note"></p>
+                        </div>
+                        <div class="glossary">
+                            <h3>Hábitos de cuidado</h3>
+                            <div id="habits-list"></div>
+                        </div>
+                        <div class="glossary">
+                            <h3>Tarjetas</h3>
+                            <div id="cards-list"></div>
+                        </div>
+                        <div class="glossary">
+                            <h3>Objetos de la plaza <span id="collect-count"></span></h3>
+                            <div id="collect-list" class="collect-list"></div>
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <section class="screen archive-screen" data-screen="archive" aria-labelledby="archive-title">
-                <header class="game-header simple">
-                    <button class="icon-button" type="button" data-nav="explore" aria-label="Volver al recorrido">←</button>
-                    <div class="location-name"><span>MATERIALES ORIGINALES</span><strong id="archive-title">Archivo visual</strong></div>
-                    <span class="book-icon" aria-hidden="true">◇</span>
-                </header>
-                <div class="archive-intro">
-                    <p class="pixel-label">Conservados como fuente del juego</p>
-                    <h2>El mundo detrás de Solsticio</h2>
-                    <p>Los archivos `.ai` y `.docx` se mantienen sin modificaciones. Estas vistas previas permiten revisarlos en el juego.</p>
+            <!-- Ajustes -->
+            <section class="screen settings-screen" data-screen="settings" aria-labelledby="settings-title">
+                <div class="missions-intro">
+                    <img class="tab-art" src="assets/ui/tab-ajustes.png" alt="">
+                    <h2 id="settings-title">Ajustes y ayuda</h2>
                 </div>
-                <div class="archive-tabs" role="tablist" aria-label="Tipos de material">
-                    <button class="active" type="button" data-archive="identity">Identidad</button>
-                    <button type="button" data-archive="characters">Personajes</button>
-                    <button type="button" data-archive="vectors">Vectores</button>
-                    <button type="button" data-archive="route">Recorrido</button>
+                <div class="settings-list">
+                    <div class="setting-row">
+                        <div><h4>Tamaño del texto</h4><p>Para leer más cómodo.</p></div>
+                        <div class="segmented" id="text-size">
+                            <button type="button" data-size="s">A</button><button type="button" data-size="m">A</button><button type="button" data-size="l">A</button>
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <div><h4>Sonidos</h4><p>Efectos 8-bit: pasos, textos, botones y descubrimientos.</p></div>
+                        <button type="button" class="toggle" id="toggle-sound" aria-pressed="true">Sí</button>
+                    </div>
+                    <div class="setting-row">
+                        <div><h4>Música</h4><p>Una melodía distinta para cada momento del día.</p></div>
+                        <button type="button" class="toggle" id="toggle-music" aria-pressed="true">Sí</button>
+                    </div>
+                    <div class="setting-row">
+                        <div><h4>Reducir movimiento</h4><p>Muestra los textos completos y quita animaciones.</p></div>
+                        <button type="button" class="toggle" id="reduce-motion" aria-pressed="false">No</button>
+                    </div>
+                    <div class="setting-row">
+                        <div><h4>Cómo se juega</h4><p>Mueve a Pipe con las flechas o tocando el mapa. El marcador rojo indica a dónde ir. Al llegar a un lugar toca «Entrar». Dentro, toca los íconos para examinar. Toca la caja de texto para seguir leyendo. Cuida a Lily: al sol su calor sube y a la sombra baja; tócala (o usa el botón de la mano) para acariciarla, darle agua o descansar. Busca los 5 objetos escondidos en la plaza.</p></div>
+                        <img class="setting-art" src="assets/ui/ico-ayuda.png" alt="">
+                    </div>
+                    <div class="setting-row">
+                        <div><h4>Reiniciar partida</h4><p>Borra el progreso guardado en este dispositivo.</p></div>
+                        <button class="img-button" type="button" id="reset-game"><img src="assets/ui/btn-cancelar.png" alt="Reiniciar"></button>
+                    </div>
+                    <div class="setting-row">
+                        <div><h4>Créditos</h4><p>Solsticio · un videojuego de La ciudad no se enfría. Alinette Galdames, Constanza Díaz y Felipe Stuven. Dato climático: ARClim, Ministerio del Medio Ambiente. Hábitos: campaña de verano del Minsal.</p></div>
+                        <img class="setting-art wide" src="assets/ui/btn-creditos.png" alt="">
+                    </div>
                 </div>
-                <div class="archive-grid" id="archive-grid"></div>
             </section>
+            <div class="say-layer" id="say-layer"></div>
+            <div class="reading-pop" id="reading-pop" hidden></div>
+            <div class="dialog-box" id="dialog-box" hidden>
+                <div class="dialog-portrait" id="dialog-portrait"><img id="portrait-img" class="sprite-image" alt=""></div>
+                <div class="dialog-body"><span class="speaker" id="speaker">Pipe</span><p id="dialog-text"></p></div>
+                <img class="dialog-arrow" id="dialog-arrow" src="assets/ui/flecha-abajo.png" alt="" hidden>
+                <div class="dialog-choices" id="dialog-choices" hidden></div>
+            </div>
+            <div class="shutter" id="shutter"><div class="shutter-title" id="shutter-title"></div></div>
         </main>
 
-        <nav class="bottom-nav" aria-label="Navegación del juego">
-            <button class="active" type="button" data-nav="explore"><span>⌖</span><small>Explorar</small></button>
-            <button type="button" data-nav="missions"><span>✦</span><small>Misiones</small></button>
-            <button type="button" data-nav="notebook"><span>▣</span><small>Cuaderno</small></button>
-            <button type="button" data-nav="archive"><span>◇</span><small>Archivo</small></button>
-        </nav>
+        <!-- Menú del celular de Pipe: se abre solo al tocar «Menú» -->
+        <div class="game-menu" id="game-menu" hidden>
+            <div class="menu-panel" role="dialog" aria-label="Menú">
+                <p class="pixel-label">Celular de Pipe</p>
+            <nav class="bottom-nav" aria-label="Celular de Pipe">
+                <button class="active" type="button" data-nav="explore"><img src="assets/ui/ico-inicio.png" alt=""><small>Explorar</small></button>
+                <button type="button" data-nav="missions"><img src="assets/ui/ico-misiones.png" alt=""><small>Misiones</small><i class="nav-dot" id="dot-missions" hidden></i></button>
+                <button type="button" data-nav="map" id="nav-map"><img src="assets/ui/ico-mapa.png" alt=""><small>Mapa</small></button>
+                <button type="button" data-nav="diary"><img src="assets/ui/ico-diario.png" alt=""><small>Diario</small><i class="nav-dot" id="dot-diary" hidden></i></button>
+                <button type="button" data-nav="settings"><img src="assets/ui/ico-ajustes.png" alt=""><small>Ajustes</small></button>
+            </nav>
+                <p class="pixel-label menu-sub">Momento del día</p>
+                <div class="time-control" id="time-control" aria-label="Momento del día"></div>
+            </div>
+        </div>
     </div>
 
-    <dialog class="mission-dialog" id="mission-dialog">
-        <button class="dialog-close" type="button" aria-label="Cerrar">×</button>
-        <div id="mission-content"></div>
-    </dialog>
+    <!-- ===== Tu día ===== -->
+    <section class="screen end-screen" data-screen="end" aria-labelledby="end-title">
+        <div class="end-content" id="end-content"></div>
+    </section>
+</div>
 
-    <dialog class="install-dialog" id="install-dialog">
-        <button class="dialog-close" type="button" aria-label="Cerrar">×</button>
-        <img src="assets/Identidad/Identidad/8FBCCFEA-C0D6-464C-A2A5-337B6A5A9F9C.png" alt="">
-        <h2>Agregar a la pantalla de inicio</h2>
-        <ol>
-            <li>Abre Solsticio en <strong>Safari</strong> en tu iPhone.</li>
-            <li>Toca <strong>Compartir</strong> <span aria-hidden="true">↑</span>.</li>
-            <li>Elige <strong>“Añadir a pantalla de inicio”</strong>.</li>
-            <li>Confirma con <strong>Añadir</strong>.</li>
-        </ol>
-        <p>Esto instala un acceso PWA. No es una aplicación nativa de App Store.</p>
-    </dialog>
+<dialog class="mission-dialog" id="choice-dialog">
+    <button class="dialog-close img-button" type="button" aria-label="Cerrar"><img src="assets/ui/btn-cerrar.png" alt=""></button>
+    <div id="choice-content"></div>
+</dialog>
 
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
