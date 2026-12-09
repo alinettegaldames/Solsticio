@@ -1,14 +1,14 @@
 {
-  "name": "Solsticio · Calor nocturno",
+  "name": "Solsticio · La ciudad no se enfría",
   "short_name": "Solsticio",
   "description": "Juego educativo en español para explorar la Plaza Ambrosio del Río y aprender sobre calor nocturno.",
   "lang": "es-CL",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#fdf9ed",
-  "theme_color": "#183f2c",
+  "orientation": "any",
+  "background_color": "#0f3d32",
+  "theme_color": "#0f3d32",
   "icons": [
     {
       "src": "assets/iconos/icon-192.png",

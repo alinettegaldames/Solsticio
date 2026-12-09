@@ -1,0 +1,41 @@
+// swift-tools-version: 5.8
+
+// Proyecto para Swift Playgrounds (iPad). Lo genera scripts/build-ipad.mjs.
+// El juego web completo va en la carpeta www/ y se muestra dentro de una WKWebView.
+
+import PackageDescription
+import AppleProductTypes
+
+let package = Package(
+    name: "__PACKAGE__",
+    platforms: [
+        .iOS("16.0")
+    ],
+    products: [
+        .iOSApplication(
+            name: "__NAME__",
+            targets: ["AppModule"],
+            bundleIdentifier: "__BUNDLE__",
+            displayVersion: "1.0",
+            bundleVersion: "1",
+            appIcon: .placeholder(icon: .leaf),
+            accentColor: .presetColor(.orange),
+            supportedDeviceFamilies: [
+                .pad,
+                .phone
+            ],
+            supportedInterfaceOrientations: [
+__ORIENTATIONS__
+            ]
+        )
+    ],
+    targets: [
+        .executableTarget(
+            name: "AppModule",
+            path: ".",
+            resources: [
+                .copy("www")
+            ]
+        )
+    ]
+)

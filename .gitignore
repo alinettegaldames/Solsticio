@@ -1,2 +1,9 @@
 .DS_Store
 **/.DS_Store
+node_modules/
+www/
+dist/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
