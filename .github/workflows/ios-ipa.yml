@@ -1,6 +1,9 @@
 # Genera los dos IPA de iOS/iPad (vertical y horizontal) SIN FIRMAR en un Mac de GitHub.
 # Se descargan desde la pestaña Actions → la ejecución → "Artifacts".
 # Para instalarlos hay que firmarlos con un Apple ID (por ejemplo con Sideloadly en Windows).
+#
+# Usa un Mac Intel (macos-15-intel) y arma las dos versiones en un solo trabajo:
+# los Mac con chip Apple de GitHub a veces no tienen cupo y cancelan el trabajo tras 15 min.
 name: IPA iOS (sin firmar)
 
 on:
@@ -10,19 +13,9 @@ on:
 
 jobs:
   ipa:
-    name: IPA ${{ matrix.name }}
-    runs-on: macos-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Vertical
-            layout: portrait
-            bundle: cl.laciudadnoseenfria.solsticio.vertical
-          - name: Horizontal
-            layout: landscape
-            bundle: cl.laciudadnoseenfria.solsticio.horizontal
+    name: IPA vertical y horizontal
+    runs-on: macos-15-intel
+    timeout-minutes: 90
 
     steps:
       - uses: actions/checkout@v4
@@ -40,72 +33,89 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Preparar el juego (www) con la orientación ${{ matrix.layout }}
-        run: |
-          node scripts/build-www.mjs
-          printf '// Versión iOS %s\nwindow.SOLSTICIO_LAYOUT = "%s";\n' "${{ matrix.name }}" "${{ matrix.layout }}" > www/config.js
-
       - name: Crear el proyecto iOS con Capacitor
         run: |
+          node scripts/build-www.mjs
           if [ ! -d ios ]; then npx cap add ios --packagemanager SPM; fi
-          npx cap sync ios
 
-      - name: Nombre, orientación, ícono y pantalla de carga
+      - name: Compilar las dos versiones (sin firma)
         run: |
-          PL=ios/App/App/Info.plist
+          set -e
+          mkdir -p out
           PB=/usr/libexec/PlistBuddy
-          plutil -replace CFBundleDisplayName -string "Solsticio ${{ matrix.name }}" $PL
-          $PB -c "Delete :UIRequiredDeviceCapabilities" $PL || true
-          $PB -c "Add :UIRequiredDeviceCapabilities array" $PL
-          $PB -c "Add :UIRequiredDeviceCapabilities:0 string arm64" $PL
-          for KEY in UISupportedInterfaceOrientations "UISupportedInterfaceOrientations~ipad"; do
-            $PB -c "Delete :$KEY" $PL || true
-            $PB -c "Add :$KEY array" $PL
-            if [ "${{ matrix.layout }}" = "portrait" ]; then
-              $PB -c "Add :$KEY:0 string UIInterfaceOrientationPortrait" $PL
-              if [ "$KEY" != "UISupportedInterfaceOrientations" ]; then
-                $PB -c "Add :$KEY:1 string UIInterfaceOrientationPortraitUpsideDown" $PL
+          PL=ios/App/App/Info.plist
+
+          build_version () {
+            NAME=$1; LAYOUT=$2; BUNDLE=$3
+            echo "::group::Solsticio $NAME ($LAYOUT)"
+
+            # Juego con la orientación fija
+            node scripts/build-www.mjs
+            printf '// Versión iOS %s\nwindow.SOLSTICIO_LAYOUT = "%s";\n' "$NAME" "$LAYOUT" > www/config.js
+            npx cap sync ios
+
+            # Nombre, orientación, pantalla completa y barra de estado
+            plutil -replace CFBundleDisplayName -string "Solsticio $NAME" $PL
+            $PB -c "Delete :UIRequiredDeviceCapabilities" $PL || true
+            $PB -c "Add :UIRequiredDeviceCapabilities array" $PL
+            $PB -c "Add :UIRequiredDeviceCapabilities:0 string arm64" $PL
+            for KEY in UISupportedInterfaceOrientations "UISupportedInterfaceOrientations~ipad"; do
+              $PB -c "Delete :$KEY" $PL || true
+              $PB -c "Add :$KEY array" $PL
+              if [ "$LAYOUT" = "portrait" ]; then
+                $PB -c "Add :$KEY:0 string UIInterfaceOrientationPortrait" $PL
+                if [ "$KEY" != "UISupportedInterfaceOrientations" ]; then
+                  $PB -c "Add :$KEY:1 string UIInterfaceOrientationPortraitUpsideDown" $PL
+                fi
+              else
+                $PB -c "Add :$KEY:0 string UIInterfaceOrientationLandscapeLeft" $PL
+                $PB -c "Add :$KEY:1 string UIInterfaceOrientationLandscapeRight" $PL
               fi
-            else
-              $PB -c "Add :$KEY:0 string UIInterfaceOrientationLandscapeLeft" $PL
-              $PB -c "Add :$KEY:1 string UIInterfaceOrientationLandscapeRight" $PL
-            fi
-          done
-          # En iPad la orientación solo se respeta si la app usa la pantalla completa
-          $PB -c "Delete :UIRequiresFullScreen" $PL || true
-          $PB -c "Add :UIRequiresFullScreen bool true" $PL
-          $PB -c "Delete :UIStatusBarHidden" $PL || true
-          $PB -c "Add :UIStatusBarHidden bool true" $PL
-          $PB -c "Set :UIViewControllerBasedStatusBarAppearance false" $PL
-          cp scripts/ipad/AppIcon.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
-          for F in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do cp scripts/ios/splash.png "$F"; done
-          cat $PL
+            done
+            # En iPad la orientación solo se respeta si la app usa la pantalla completa
+            $PB -c "Delete :UIRequiresFullScreen" $PL || true
+            $PB -c "Add :UIRequiresFullScreen bool true" $PL
+            $PB -c "Delete :UIStatusBarHidden" $PL || true
+            $PB -c "Add :UIStatusBarHidden bool true" $PL
+            $PB -c "Set :UIViewControllerBasedStatusBarAppearance false" $PL
 
-      - name: Compilar (sin firma)
-        run: |
-          xcodebuild \
-            -project ios/App/App.xcodeproj \
-            -scheme App \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
-            PRODUCT_BUNDLE_IDENTIFIER=${{ matrix.bundle }} \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
+            # Ícono y pantalla de carga de Solsticio
+            cp scripts/ipad/AppIcon.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+            for F in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do cp scripts/ios/splash.png "$F"; done
 
-      - name: Empaquetar el IPA
-        run: |
-          mkdir -p Payload out
-          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qry "out/Solsticio-${{ matrix.name }}.ipa" Payload
+            xcodebuild \
+              -project ios/App/App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -derivedDataPath "build-$NAME" \
+              PRODUCT_BUNDLE_IDENTIFIER=$BUNDLE \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              build
+
+            rm -rf Payload && mkdir Payload
+            cp -R "build-$NAME/Build/Products/Release-iphoneos/App.app" Payload/
+            zip -qry "out/Solsticio-$NAME.ipa" Payload
+            echo "::endgroup::"
+          }
+
+          build_version Vertical portrait cl.laciudadnoseenfria.solsticio.vertical
+          build_version Horizontal landscape cl.laciudadnoseenfria.solsticio.horizontal
           ls -lh out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Solsticio-${{ matrix.name }}-ipa
-          path: out/Solsticio-${{ matrix.name }}.ipa
+          name: Solsticio-Vertical-ipa
+          path: out/Solsticio-Vertical.ipa
+          retention-days: 30
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Solsticio-Horizontal-ipa
+          path: out/Solsticio-Horizontal.ipa
           retention-days: 30
           compression-level: 0
