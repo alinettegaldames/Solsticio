@@ -74,7 +74,11 @@ final class GameWeb: ObservableObject {
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
         web.allowsLinkPreview = false
-        web.load(URLRequest(url: URL(string: "solsticio://localhost/index.html")!))
+        if FileManager.default.fileExists(atPath: BundleFiles.root.appendingPathComponent("index.html").path) {
+            web.load(URLRequest(url: URL(string: "solsticio://localhost/index.html")!))
+        } else {
+            web.loadHTMLString("<body style='background:#000;color:#fff;font:20px sans-serif;padding:40px'>No se encontró la carpeta www del juego.</body>", baseURL: nil)
+        }
     }
 
     func send(_ event: String) {
@@ -84,7 +88,27 @@ final class GameWeb: ObservableObject {
 
 // Entrega los archivos de la carpeta www (con soporte de rangos para la música)
 final class BundleFiles: NSObject, WKURLSchemeHandler {
-    let root: URL = Bundle.module.url(forResource: "www", withExtension: nil)!
+    static let root: URL = findWWW()
+    var root: URL { BundleFiles.root }
+
+    // Busca la carpeta www dentro de la app (directo o dentro del paquete de recursos)
+    static func findWWW() -> URL {
+        let fm = FileManager.default
+        var candidates: [URL] = []
+        for bundle in [Bundle.main] + Bundle.allBundles {
+            guard let res = bundle.resourceURL else { continue }
+            candidates.append(res.appendingPathComponent("www"))
+            if let items = try? fm.contentsOfDirectory(at: res, includingPropertiesForKeys: nil) {
+                for item in items where item.pathExtension == "bundle" {
+                    candidates.append(item.appendingPathComponent("www"))
+                }
+            }
+        }
+        for c in candidates where fm.fileExists(atPath: c.appendingPathComponent("index.html").path) {
+            return c
+        }
+        return candidates.first ?? URL(fileURLWithPath: NSTemporaryDirectory())
+    }
 
     static let types: [String: String] = [
         "html": "text/html", "css": "text/css", "js": "text/javascript", "json": "application/json",

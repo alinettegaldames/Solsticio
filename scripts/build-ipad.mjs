@@ -40,6 +40,15 @@ for (const v of versions) {
         .replace("__BUNDLE__", v.bundle)
         .replace("__ORIENTATIONS__", v.orientations.map((o) => `                ${o}`).join(",\n")));
     writeFileSync(join(dir, "SolsticioApp.swift"), appTemplate.replace("__LAYOUT__", v.layout));
+    // Ícono de la app (el mismo de Android: assets/iconos/icon-512.png sobre fondo crema)
+    const iconSet = join(dir, "Assets.xcassets", "AppIcon.appiconset");
+    mkdirSync(iconSet, { recursive: true });
+    writeFileSync(join(dir, "Assets.xcassets", "Contents.json"), JSON.stringify({ info: { author: "xcode", version: 1 } }, null, 2));
+    writeFileSync(join(iconSet, "Contents.json"), JSON.stringify({
+        images: [{ filename: "AppIcon.png", idiom: "universal", platform: "ios", size: "1024x1024" }],
+        info: { author: "xcode", version: 1 }
+    }, null, 2));
+    cpSync(join(root, "scripts/ipad/AppIcon.png"), join(iconSet, "AppIcon.png"));
     cpSync(www, join(dir, "www"), { recursive: true });
     writeFileSync(join(dir, "www", "config.js"),
         `// Versión para iPad (Swift Playgrounds)\nwindow.SOLSTICIO_LAYOUT = "${v.layout}";\n`);
@@ -47,7 +56,8 @@ for (const v of versions) {
     const zip = join(out, `${v.folder}.zip`);
     const winTar = "C:\\Windows\\System32\\tar.exe";
     if (process.platform === "win32" && existsSync(winTar)) {
-        execSync(`"${winTar}" -a -c -f "${zip}" "${v.folder}.swiftpm"`, { cwd: out, stdio: "inherit" });
+        // hdrcharset=UTF-8: los nombres con tildes y ñ (p. ej. "Plaza mañana") llegan bien al iPad
+        execSync(`"${winTar}" -a -c -f "${zip}" --options zip:hdrcharset=UTF-8 "${v.folder}.swiftpm"`, { cwd: out, stdio: "inherit" });
     } else {
         execSync(`zip -qr "${zip}" "${v.folder}.swiftpm"`, { cwd: out, stdio: "inherit" });
     }
