@@ -869,7 +869,9 @@ function fitWindow(frame, canvas, ratio) {
     const obj = $("#scene-objective").getBoundingClientRect();
     const chipH = $("#ambient-chip").offsetHeight || 24;
     const top = Math.max(60, obj.bottom - vr.top) + chipH + 16;
-    const bottom = Math.max(132, $("#scene-actions").offsetHeight + 26);
+    // Los botones (Volver al mapa, Entrar…) van justo debajo del marco, centrados
+    const actionsH = $("#scene-actions").offsetHeight;
+    const bottom = 96 + (actionsH ? actionsH + 22 : 0);
     view.style.setProperty("--win-top", `${Math.round(top)}px`);
     view.style.setProperty("--win-bottom", `${Math.round(bottom)}px`);
     const side = 16;
@@ -879,6 +881,7 @@ function fitWindow(frame, canvas, ratio) {
     canvas.style.width = `${Math.floor(w)}px`; canvas.style.height = `${Math.floor(h)}px`;
     const cr = canvas.getBoundingClientRect();
     view.style.setProperty("--ribbon-top", `${Math.round(cr.top - vr.top - chipH - 4)}px`);
+    view.style.setProperty("--actions-top", `${Math.round(cr.bottom - vr.top + 22)}px`);
 }
 // La tarjeta de la misión se puede abrir y cerrar: volver a acomodar la ventana
 if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fitScene)).observe($("#scene-objective"));

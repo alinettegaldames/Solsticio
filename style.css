@@ -813,3 +813,10 @@ tbody th { font-weight: 400; font-size: calc(12px * var(--fs)); }
 .layout-portrait .scene-view .ambient-chip::before, .layout-portrait .scene-view .ambient-chip::after { content: ""; position: absolute; top: 5px; width: 8px; height: 100%; background: #d99a2b; z-index: -1; }
 .layout-portrait .scene-view .ambient-chip::before { left: -11px; }
 .layout-portrait .scene-view .ambient-chip::after { right: -11px; }
+/* Botones de la escena en vertical: centrados bajo el marco, con el mismo estilo pixel
+   (crema, borde verde y sombra) que la tarjeta de la misión y la cinta de la hora */
+.layout-portrait .scene-actions { position: absolute; left: 16px; right: 16px; top: var(--actions-top, auto); flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 10px; }
+.layout-portrait .scene-actions .exit-button { width: min(250px, 100%); }
+.layout-portrait .scene-actions .exit-button { min-height: 42px; padding: 4px 14px 4px 4px; color: var(--ink); background: var(--cream); border: 3px solid var(--forest); box-shadow: 0 0 0 2px var(--cream), 4px 4px 0 2px rgba(0, 0, 0, .35); }
+.layout-portrait .scene-actions .exit-button.target { background: var(--sun); border-color: var(--forest); }
+.layout-portrait .scene-actions .exit-button:active { transform: translate(2px, 2px); box-shadow: 0 0 0 2px var(--cream), 2px 2px 0 2px rgba(0, 0, 0, .35); }
