@@ -949,9 +949,18 @@ const GLOBOS = {
     "¡GENIAL!": "cool", "¡GRACIAS!": "thanks", "¡MUCHAS GRACIAS!": "thank-you", "¡CHAO!": "bye"
 };
 const GLOBO_SOUND = { "¡SÍ!": "yes", "¡OK!": "yes", "¡VAMOS!": "yes", "¡UPS!": "no", "¡GUAU!": "bark", "¡GRACIAS!": "drink", "¡MUCHAS GRACIAS!": "heart" };
-function bubble(text, who = "pipe", ms = 1800) {
-    if (GLOBO_SOUND[text]) Sound[GLOBO_SOUND[text]]();
+function bubble(text, who = "pipe", ms = 1800, waited = false) {
+    if (!waited && GLOBO_SOUND[text]) Sound[GLOBO_SOUND[text]]();
     if (reduce()) return;
+    const inMap = screen === "explore" && !state.inScene && !$("#world").hidden;
+    const boxOpen = !$("#dialog-box").hidden;
+    // En las ilustraciones no hay personajes: el globo sale solo del retrato de la caja de
+    // diálogo. Si la caja todavía no aparece (p. ej. al ganar un corazón justo antes de
+    // hablar), se espera un momento; si no aparece, no se muestra globo (ya suena y avisa).
+    if (!inMap && !boxOpen) {
+        if (!waited && state.inScene) setTimeout(() => { if (!$("#dialog-box").hidden) bubble(text, who, ms, true); }, 400);
+        if (state.inScene) return;
+    }
     const layer = $("#say-layer");
     const el = document.createElement("div");
     el.className = "say-bubble";
@@ -959,30 +968,12 @@ function bubble(text, who = "pipe", ms = 1800) {
     else el.textContent = text;
     const main = $("#game-screen").getBoundingClientRect();
     let anchor = null;
-    if (screen === "explore" && !state.inScene && !$("#world").hidden) anchor = $(who === "lily" ? "#lily-img" : "#pipe-img");
-    else if (!$("#dialog-box").hidden) { anchor = $("#dialog-portrait"); el.classList.add("from-box"); }
+    if (inMap) anchor = $(who === "lily" ? "#lily-img" : "#pipe-img");
+    else if (boxOpen) { anchor = $("#dialog-portrait"); el.classList.add("from-box"); }
     if (anchor) {
         const r = anchor.getBoundingClientRect();
         el.style.left = `${r.left - main.left + r.width * 0.35}px`;
         el.style.top = `${r.top - main.top - 4}px`;
-    } else if (state.inScene && $("#scene-stage").offsetParent) {
-        // En las ilustraciones no hay personajes caminando: Pipe (o Lily) aparece pequeño
-        // en la esquina de la escena y el globo sale desde su cabeza
-        // r = la ilustración (en vertical queda al medio, con bandas arriba y abajo); f = el área visible
-        const r = $("#scene-canvas").getBoundingClientRect();
-        const h = who === "lily" ? 44 : 72;
-        const f = $("#scene-stage").getBoundingClientRect();
-        const x = Math.max(r.left, f.left, main.left) - main.left + 12;
-        const y = Math.min(r.bottom, f.bottom, main.bottom) - main.top - 8;
-        const mini = document.createElement("img");
-        mini.className = "say-mini";
-        mini.alt = "";
-        mini.src = who === "lily" ? FRAMES + "dog-idle.png" : pendingPose ? `${ACC}${pendingPose}.png` : FRAMES + "human-idle.png";
-        mini.style.cssText = `left:${x}px;top:${y}px;height:${h}px`;
-        layer.appendChild(mini);
-        setTimeout(() => mini.classList.add("out"), ms);
-        setTimeout(() => mini.remove(), ms + 300);
-        el.style.left = `${x + h * 0.25}px`; el.style.top = `${y - h + 4}px`;
     } else { el.style.left = "18px"; el.style.top = "70px"; }
     layer.appendChild(el);
     // Que el globo no quede cortado en los bordes de la pantalla (personaje en una orilla)
