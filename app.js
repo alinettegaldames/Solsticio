@@ -805,13 +805,21 @@ function stageHold() {
     if (reduce()) return wait(1500);
     return new Promise((resolve) => {
         const sh = $("#shutter"); let done = false;
+        const onKey = (e) => { if (["Enter", " ", "Escape"].includes(e.key)) { e.preventDefault(); finish(); } };
         const finish = (e) => {
-            if (done) return; done = true; sh.removeEventListener("pointerdown", finish);
-            // El toque que cierra la escena no debe llegar al juego que queda debajo
-            if (e) { const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener("click", swallow, true); setTimeout(() => document.removeEventListener("click", swallow, true), 450); }
+            if (done) return; done = true;
+            sh.removeEventListener("pointerdown", finish); document.removeEventListener("keydown", onKey, true);
+            // El toque que cierra la escena no debe llegar al juego que queda debajo:
+            // se descarta solo ese clic (el siguiente toque ya funciona normal)
+            if (e) {
+                const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); off(); };
+                const off = () => document.removeEventListener("click", swallow, true);
+                document.addEventListener("click", swallow, true); setTimeout(off, 450);
+            }
             resolve();
         };
-        setTimeout(() => { sh.classList.add("can-skip"); sh.addEventListener("pointerdown", finish); }, 2800);
+        // Se puede continuar tocando la pantalla o con Enter, Espacio o Escape
+        setTimeout(() => { if (done) return; sh.classList.add("can-skip"); sh.addEventListener("pointerdown", finish); document.addEventListener("keydown", onKey, true); }, 2800);
         setTimeout(() => finish(), 6500);
     }).finally(() => $("#shutter").classList.remove("can-skip"));
 }
@@ -939,7 +947,7 @@ function fitWindow(frame, canvas, ratio) {
     const side = 16;
     let w = frame.clientWidth - side * 2, h = w / ratio;
     const maxH = frame.clientHeight - top - bottom;
-    if (h > maxH && maxH > 80) { h = maxH; w = h * ratio; }
+    if (h > maxH) { h = Math.max(maxH, 80); w = h * ratio; } // pantallas muy bajas: igual cabe
     canvas.style.width = `${Math.floor(w)}px`; canvas.style.height = `${Math.floor(h)}px`;
     const cr = canvas.getBoundingClientRect();
     view.style.setProperty("--ribbon-top", `${Math.round(cr.top - vr.top - chipH - 4)}px`);}
@@ -1038,7 +1046,7 @@ function bubble(text, who = "pipe", ms = 1800, waited = false) {
         const r = anchor.getBoundingClientRect();
         el.style.left = `${r.left - main.left + r.width * 0.35}px`;
         el.style.top = `${r.top - main.top - 4}px`;
-    } else { el.style.left = "18px"; el.style.top = "70px"; }
+    } else return; // sin personaje ni diálogo del que salir: no se muestra un globo suelto
     layer.appendChild(el);
     // Que el globo no quede cortado en los bordes de la pantalla (personaje en una orilla)
     const bw = el.offsetWidth, bh = el.offsetHeight, x0 = parseFloat(el.style.left), y0 = parseFloat(el.style.top);
@@ -1826,7 +1834,10 @@ $("#world").addEventListener("pointermove", (e) => {
     if (dir !== heldDir) heldDir = dir;
     if (dir) walkLoop(); // si ya está caminando, no hace nada (sigue con la nueva dirección)
 });
-["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => $("#world").addEventListener(ev, (e) => { if (e.pointerId === joy.id) joyStop(); }));
+// Se escucha en toda la ventana: si se suelta fuera del plano (p. ej. sobre un diálogo que
+// acaba de abrirse), la perilla igual se libera y no queda bloqueada.
+["pointerup", "pointercancel"].forEach((ev) => window.addEventListener(ev, (e) => { if (e.pointerId === joy.id) joyStop(); }));
+$("#world").addEventListener("lostpointercapture", (e) => { if (e.pointerId === joy.id) joyStop(); });
 // Tocar el plano: Pipe camina hasta ahí
 $("#world").addEventListener("click", (e) => {
     if (joy.used) { joy.used = false; return; } // venía de arrastrar la perilla
