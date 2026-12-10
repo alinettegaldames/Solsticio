@@ -10,6 +10,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, ios-ipa]
+  # Cada pull request hacia main también genera los IPA, para probarlos antes de aceptarlo
+  pull_request:
+    branches: [main]
 
 jobs:
   ipa:
