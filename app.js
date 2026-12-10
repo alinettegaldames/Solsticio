@@ -805,9 +805,14 @@ function stageHold() {
     if (reduce()) return wait(1500);
     return new Promise((resolve) => {
         const sh = $("#shutter"); let done = false;
-        const finish = () => { if (done) return; done = true; sh.removeEventListener("pointerdown", finish); resolve(); };
+        const finish = (e) => {
+            if (done) return; done = true; sh.removeEventListener("pointerdown", finish);
+            // El toque que cierra la escena no debe llegar al juego que queda debajo
+            if (e) { const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener("click", swallow, true); setTimeout(() => document.removeEventListener("click", swallow, true), 450); }
+            resolve();
+        };
         setTimeout(() => { sh.classList.add("can-skip"); sh.addEventListener("pointerdown", finish); }, 2800);
-        setTimeout(finish, 6500);
+        setTimeout(() => finish(), 6500);
     }).finally(() => $("#shutter").classList.remove("can-skip"));
 }
 
