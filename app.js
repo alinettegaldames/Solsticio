@@ -945,9 +945,10 @@ function bubble(text, who = "pipe", ms = 1800) {
     } else if (state.inScene && $("#scene-stage").offsetParent) {
         // En las ilustraciones no hay personajes caminando: Pipe (o Lily) aparece pequeño
         // en la esquina de la escena y el globo sale desde su cabeza
-        const r = $("#scene-stage").getBoundingClientRect();
+        // r = la ilustración (en vertical queda al medio, con bandas arriba y abajo); f = el área visible
+        const r = $("#scene-canvas").getBoundingClientRect();
         const h = who === "lily" ? 44 : 72;
-        const f = $("#scene-stage").closest(".scene-frame")?.getBoundingClientRect() || r;
+        const f = $("#scene-stage").getBoundingClientRect();
         const x = Math.max(r.left, f.left, main.left) - main.left + 12;
         const y = Math.min(r.bottom, f.bottom, main.bottom) - main.top - 8;
         const mini = document.createElement("img");
@@ -961,6 +962,11 @@ function bubble(text, who = "pipe", ms = 1800) {
         el.style.left = `${x + h * 0.25}px`; el.style.top = `${y - h + 4}px`;
     } else { el.style.left = "18px"; el.style.top = "70px"; }
     layer.appendChild(el);
+    // Que el globo no quede cortado en los bordes de la pantalla (personaje en una orilla)
+    const bw = el.offsetWidth, bh = el.offsetHeight, x0 = parseFloat(el.style.left), y0 = parseFloat(el.style.top);
+    const minX = 4 + bw * 0.12, maxX = main.width - 4 - bw * 0.88;
+    el.style.left = `${Math.max(minX, Math.min(maxX, x0))}px`;
+    el.style.top = `${Math.max(4 + bh, y0)}px`;
     setTimeout(() => el.classList.add("out"), ms);
     setTimeout(() => el.remove(), ms + 300);
 }
