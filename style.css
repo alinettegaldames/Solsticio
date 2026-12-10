@@ -819,3 +819,41 @@ tbody th { font-weight: 400; font-size: calc(12px * var(--fs)); }
 .layout-portrait .scene-actions .exit-button { min-height: 42px; padding: 4px 14px 4px 4px; color: var(--ink); background: var(--cream); border: 3px solid var(--forest); box-shadow: 0 0 0 2px var(--cream), 4px 4px 0 2px rgba(0, 0, 0, .35); }
 .layout-portrait .scene-actions .exit-button.target { background: var(--sun); border-color: var(--forest); }
 .layout-portrait .scene-actions .exit-button:active { transform: translate(2px, 2px); box-shadow: 0 0 0 2px var(--cream), 2px 2px 0 2px rgba(0, 0, 0, .35); }
+
+/* --- Cambio de etapa: el sol recorre el cielo hasta la nueva hora del día --- */
+.shutter-title .sky { --px-circle: polygon(33% 0, 67% 0, 67% 8%, 83% 8%, 83% 17%, 92% 17%, 92% 33%, 100% 33%, 100% 67%, 92% 67%, 92% 83%, 83% 83%, 83% 92%, 67% 92%, 67% 100%, 33% 100%, 33% 92%, 17% 92%, 17% 83%, 8% 83%, 8% 67%, 0 67%, 0 33%, 8% 33%, 8% 17%, 17% 17%, 17% 8%, 33% 8%);
+    position: relative; width: 290px; height: 168px; margin: 14px auto 8px; overflow: hidden;
+    box-shadow: 0 0 0 2px #0a2a22, 0 0 0 7px var(--cream), 0 0 0 10px #0a2a22, 7px 8px 0 10px rgba(0, 0, 0, .35); }
+.sky-bg { position: absolute; inset: 0; }
+.sky-bg.to { opacity: 0; transition: opacity 1.9s ease; }
+.sky.go .sky-bg.to { opacity: 1; }
+.sky[data-from="morning"] .from, .sky[data-to="morning"] .to { background: linear-gradient(#8cc8ec, #ffe2b0); }
+.sky[data-from="noon"] .from, .sky[data-to="noon"] .to { background: linear-gradient(#4aa3df, #c4e9f8); }
+.sky[data-from="afternoon"] .from, .sky[data-to="afternoon"] .to { background: linear-gradient(#e9774a, #ffcf86); }
+.sky[data-from="night"] .from, .sky[data-to="night"] .to { background: linear-gradient(#0d1636, #2f3c72); }
+.sky-arc { position: absolute; left: 50%; bottom: 24px; width: 236px; height: 118px; margin-left: -118px; border: 3px dashed rgba(255, 242, 217, .6); border-bottom: 0; border-radius: 118px 118px 0 0; }
+.sky .mark { position: absolute; left: 50%; bottom: 21px; width: 8px; height: 8px; margin-left: -4px; background: var(--cream); border: 2px solid #0a2a22; transform: rotate(calc(-1 * var(--a))) translateX(118px) rotate(var(--a)); transform-origin: 4px 4px; }
+.sky-arm { position: absolute; z-index: 2; left: 50%; bottom: 24px; width: 0; height: 0; transform: rotate(calc(-1 * var(--from))); transition: transform 1.9s cubic-bezier(.45, .05, .3, 1); }
+.sky.go .sky-arm { transform: rotate(calc(-1 * var(--to))); }
+/* el sol gira con el brazo pero se mantiene derecho (contra-giro) */
+.sky-body { position: absolute; left: 118px; top: 0; width: 0; height: 0; transform: rotate(var(--from)); transition: transform 1.9s cubic-bezier(.45, .05, .3, 1); }
+.sky.go .sky-body { transform: rotate(var(--to)); }
+.sky-sun, .sky-glow { position: absolute; clip-path: var(--px-circle); }
+.sky-sun { left: -17px; top: -17px; width: 34px; height: 34px; background: var(--sun); box-shadow: inset 6px 6px 0 #fff0a8, inset -4px -4px 0 #ff9f1c; }
+.sky-glow { left: -29px; top: -29px; width: 58px; height: 58px; background: rgba(255, 159, 28, .45); animation: sky-glow 1.2s steps(2) infinite; }
+@keyframes sky-glow { 50% { transform: scale(1.12); } }
+.sky-moon { position: absolute; z-index: 2; left: 22%; top: 30px; width: 28px; height: 28px; background: var(--cream); clip-path: var(--px-circle); opacity: 0; transform: translateY(26px); transition: opacity .8s ease 1.3s, transform .8s ease 1.3s; }
+.sky-moon::after { content: ""; position: absolute; left: 9px; top: -4px; width: 26px; height: 26px; background: #1b2752; clip-path: var(--px-circle); }
+.sky.go[data-to="night"] .sky-moon { opacity: 1; transform: none; }
+.sky-stars { position: absolute; inset: 0; opacity: 0; transition: opacity 1s ease 1.1s; }
+.sky-stars::before { content: ""; position: absolute; left: 0; top: 0; width: 3px; height: 3px; background: #fff2d9;
+    box-shadow: 40px 18px #fff2d9, 96px 40px #fff2d9, 150px 14px #fff2d9, 210px 30px #fff2d9, 250px 62px #fff2d9, 180px 70px #fff2d9, 120px 84px #fff2d9, 60px 66px #fff2d9, 22px 100px #fff2d9, 270px 104px #fff2d9; }
+.sky.go[data-to="night"] .sky-stars { opacity: .9; }
+.sky-ground { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 24px; background: linear-gradient(#8bcf7a 0 4px, #2e7d5b 4px 14px, #1f5e44 14px); }
+.sky-times { display: flex; justify-content: center; gap: 6px; margin: 6px 0 4px; padding: 0; list-style: none; }
+.sky-times li { min-width: 62px; padding: 4px 2px; color: rgba(255, 242, 217, .55); font: 400 9px var(--font-pixel); text-align: center; }
+.sky-times li b { display: block; font-weight: 400; font-size: 10px; }
+.sky-times li.past { color: var(--lime); }
+.sky-times li.past b::before { content: "✓ "; }
+.sky-times li.now { color: #221e1f; background: var(--sun); border: 2px solid var(--cream); box-shadow: 2px 2px 0 rgba(0, 0, 0, .35); }
+@media (prefers-reduced-motion: reduce) { .sky-arm, .sky-body, .sky-bg.to, .sky-moon, .sky-stars { transition: none; } .sky-body { transition: none; } .sky-glow { animation: none; } }

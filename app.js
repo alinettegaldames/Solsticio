@@ -739,7 +739,7 @@ setInterval(() => {
 }, 1000);
 
 /* ---------- Transiciones ---------- */
-async function shutter(fn, title = "") {
+async function shutter(fn, title = "", hold = 1300) {
     const sh = $("#shutter");
     $("#shutter-title").innerHTML = title;
     sh.classList.toggle("with-title", !!title);
@@ -747,9 +747,24 @@ async function shutter(fn, title = "") {
     Sound.door();
     await wait(title ? 650 : 330);
     await fn?.();
-    if (title) await wait(1300);
+    if (title) await wait(hold);
     sh.classList.remove("closed");
     await wait(330);
+}
+
+// Cielo del cambio de etapa: un arco con el sol en la posición de cada hora del día
+// (ángulo desde el horizonte derecho). De noche el sol se esconde y sale la luna.
+const SUN_ANGLE = { morning: 152, noon: 90, afternoon: 30, night: -16 };
+function skyDial(from, to) {
+    const labels = TIMES.map((k) => {
+        const cls = k === to ? "now" : TIMES.indexOf(k) < TIMES.indexOf(to) ? "past" : "";
+        return `<li class="${cls}"><b>${TIME_INFO[k].label}</b>${TIME_INFO[k].clock}</li>`;
+    }).join("");
+    const marks = ["morning", "noon", "afternoon"].map((k) => `<i class="mark" style="--a:${SUN_ANGLE[k]}deg"></i>`).join("");
+    return `<div class="sky" data-from="${from}" data-to="${to}" style="--from:${SUN_ANGLE[from]}deg;--to:${SUN_ANGLE[to]}deg">
+        <div class="sky-bg from"></div><div class="sky-bg to"></div><div class="sky-stars"></div>
+        <div class="sky-arc"></div>${marks}<div class="sky-arm"><div class="sky-body"><div class="sky-glow"></div><div class="sky-sun"></div></div></div><div class="sky-moon"></div>
+        <div class="sky-ground"></div></div><ul class="sky-times">${labels}</ul>`;
 }
 
 /* ---------- Escenas (ilustraciones de cada lugar) ---------- */
@@ -1438,11 +1453,13 @@ async function completeMission(beforeOpen, afterOpen) {
     save();
     $("#dot-missions").hidden = false;
     const t = TIME_INFO[state.time];
+    // El sol avanza por el cielo desde la hora anterior hasta la nueva
+    setTimeout(() => $("#shutter-title .sky")?.classList.add("go"), 700);
     await shutter(async () => {
         await beforeOpen?.();
         renderExplore();
         renderHearts();
-    }, `<small>Misión ${done.id} completada</small><strong>${t.icon} ${t.label}</strong><span>${t.clock}</span><em>Misión ${state.mission}: ${mission().title}</em>`);
+    }, `<small>Misión ${done.id} completada</small>${skyDial(done.time, state.time)}<strong>${t.label}</strong><span>${t.clock}</span><em>Misión ${state.mission}: ${mission().title}</em>`, reduce() ? 1300 : 2900);
     if (afterOpen) await afterOpen();
     renderExplore();
 }
