@@ -21,8 +21,8 @@ android {
         vertical {
             dimension "orientacion"
             applicationIdSuffix ".vertical"
-            resValue "string", "app_name", "Solsticio Vertical"
-            resValue "string", "title_activity_main", "Solsticio Vertical"
+            resValue "string", "app_name", "Solsticio"
+            resValue "string", "title_activity_main", "Solsticio"
             manifestPlaceholders = [screenOrientation: "portrait"]
         }
         horizontal {

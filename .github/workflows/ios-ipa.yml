@@ -1,8 +1,8 @@
-# Genera los dos IPA de iOS/iPad (vertical y horizontal) SIN FIRMAR en un Mac de GitHub.
+# Genera el IPA de Solsticio para iPhone/iPad (versión vertical) SIN FIRMAR en un Mac de GitHub.
 # Se descargan desde la pestaña Actions → la ejecución → "Artifacts".
 # Para instalarlos hay que firmarlos con un Apple ID (por ejemplo con Sideloadly en Windows).
 #
-# Usa un Mac Intel (macos-15-intel) y arma las dos versiones en un solo trabajo:
+# Usa un Mac Intel (macos-15-intel):
 # los Mac con chip Apple de GitHub a veces no tienen cupo y cancelan el trabajo tras 15 min.
 name: IPA iOS (sin firmar)
 
@@ -16,7 +16,7 @@ on:
 
 jobs:
   ipa:
-    name: IPA vertical y horizontal
+    name: IPA Solsticio (vertical)
     runs-on: macos-15-intel
     timeout-minutes: 90
 
@@ -41,7 +41,7 @@ jobs:
           node scripts/build-www.mjs
           if [ ! -d ios ]; then npx cap add ios --packagemanager SPM; fi
 
-      - name: Compilar las dos versiones (sin firma)
+      - name: Compilar Solsticio (sin firma)
         run: |
           set -e
           mkdir -p out
@@ -58,7 +58,7 @@ jobs:
             npx cap sync ios
 
             # Nombre, orientación, pantalla completa y barra de estado
-            plutil -replace CFBundleDisplayName -string "Solsticio $NAME" $PL
+            plutil -replace CFBundleDisplayName -string "Solsticio" $PL
             $PB -c "Delete :UIRequiredDeviceCapabilities" $PL || true
             $PB -c "Add :UIRequiredDeviceCapabilities array" $PL
             $PB -c "Add :UIRequiredDeviceCapabilities:0 string arm64" $PL
@@ -101,24 +101,17 @@ jobs:
 
             rm -rf Payload && mkdir Payload
             cp -R "build-$NAME/Build/Products/Release-iphoneos/App.app" Payload/
-            zip -qry "out/Solsticio-$NAME.ipa" Payload
+            zip -qry "out/Solsticio.ipa" Payload
             echo "::endgroup::"
           }
 
+          # Solo la versión vertical (el juego queda en vertical)
           build_version Vertical portrait cl.laciudadnoseenfria.solsticio.vertical
-          build_version Horizontal landscape cl.laciudadnoseenfria.solsticio.horizontal
           ls -lh out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Solsticio-Vertical-ipa
-          path: out/Solsticio-Vertical.ipa
-          retention-days: 30
-          compression-level: 0
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Solsticio-Horizontal-ipa
-          path: out/Solsticio-Horizontal.ipa
+          name: Solsticio-ipa
+          path: out/Solsticio.ipa
           retention-days: 30
           compression-level: 0

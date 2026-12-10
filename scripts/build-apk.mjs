@@ -1,4 +1,4 @@
-// Genera los dos APK de prueba (vertical y horizontal) y los copia a dist/.
+// Genera el APK de Solsticio (versión vertical) y lo copia a dist/Solsticio.apk.
 // Requiere Android Studio instalado (trae Java y el SDK de Android).
 import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, copyFileSync } from "node:fs";
@@ -24,13 +24,11 @@ if (!env.JAVA_HOME || !env.ANDROID_HOME) {
 }
 
 const gradle = process.platform === "win32" ? `"${join(android, "gradlew.bat")}"` : "./gradlew";
-execSync(`${gradle} assembleVerticalDebug assembleHorizontalDebug`, { cwd: android, stdio: "inherit", env });
+execSync(`${gradle} assembleVerticalDebug`, { cwd: android, stdio: "inherit", env });
 
 const dist = join(root, "dist");
 mkdirSync(dist, { recursive: true });
-for (const flavor of ["vertical", "horizontal"]) {
-    const apk = join(android, "app/build/outputs/apk", flavor, "debug", `app-${flavor}-debug.apk`);
-    const target = join(dist, `Solsticio-${flavor}.apk`);
-    copyFileSync(apk, target);
-    console.log("APK listo:", target);
-}
+const apk = join(android, "app/build/outputs/apk/vertical/debug/app-vertical-debug.apk");
+const target = join(dist, "Solsticio.apk");
+copyFileSync(apk, target);
+console.log("APK listo:", target);
