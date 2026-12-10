@@ -911,3 +911,6 @@ dialog.mission-dialog[open] { animation: card-in .3s cubic-bezier(.2, 1.4, .4, 1
 .objective.bump { animation: obj-bump .7s cubic-bezier(.2, 1.5, .4, 1); }
 @keyframes obj-bump { 0% { scale: .92; outline: 3px solid var(--sun); outline-offset: 2px; } 60% { outline: 3px solid var(--sun); outline-offset: 2px; } }
 @media (prefers-reduced-motion: reduce) { .objective.bump { animation: none; } }
+/* Portada en vertical: el globo HELLO más pequeño y junto a la cabeza de Pipe,
+   para que no tape el texto de la partida guardada */
+.layout-portrait .hello-bubble { top: 36px; right: 24%; height: 38px; }
