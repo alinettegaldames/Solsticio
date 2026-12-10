@@ -1161,15 +1161,21 @@ function showReading(name, lv, pose = "pipe-agachado") {
         const order = ["fresco", "templado", "calido", "muy"];
         const key = Object.keys(LEVELS).find((k) => LEVELS[k] === lv);
         Sound.reading(order.indexOf(key));
-        pop.innerHTML = `<div class="reading-card-big" style="--lv:${lv.color}">
-            <p class="pixel-label">Lectura de calor · dato del juego</p>
+        const idx = order.indexOf(key);
+        pop.innerHTML = `<div class="reading-card-big" style="--lv:${lv.color};--n:${idx + 1}">
+            <p class="reading-ribbon">Lectura de calor</p>
+            <h3>${esc(name)}</h3>
             <div class="reading-head">
                 <img class="sprite-image reading-pose" src="${ACC}${pose}.png" alt="Pipe mide">
                 <img class="reading-thermo" src="${UI}obj-termometro.png" alt="">
             </div>
-            <h3>${esc(name)}</h3>
+            <div class="reading-gauge" aria-hidden="true">
+                <i class="reading-pointer" style="--at:${idx}"></i>
+                ${order.map((k, i) => `<span class="${i <= idx ? "fill" : ""} ${k === key ? "on" : ""}" style="--c:${LEVELS[k].color};--i:${i}"></span>`).join("")}
+            </div>
+            <div class="reading-scale">${order.map((k) => `<small class="${k === key ? "on" : ""}">${LEVELS[k].label}</small>`).join("")}</div>
             <div class="reading-level">${lv.label}</div>
-            <div class="reading-scale">${order.map((k) => `<span class="${k === key ? "on" : ""}" style="--c:${LEVELS[k].color}">${LEVELS[k].label}</span>`).join("")}</div>
+            <p class="reading-note">Dato ilustrativo del juego</p>
             <button class="img-button" type="button" id="reading-ok"><img src="${UI}btn-aceptar.png" alt="Aceptar"></button>
         </div>`;
         pop.hidden = false;
@@ -1442,6 +1448,8 @@ function nextStep() {
     save();
     renderExplore();
     if (step()) toast(`Siguiente: ${step().text}`);
+    // La tarjeta de la misión da un pequeño salto para avisar que cambió el paso
+    $$(".objective").forEach((o) => { o.classList.remove("bump"); void o.offsetWidth; o.classList.add("bump"); });
 }
 async function completeMission(beforeOpen, afterOpen) {
     const done = mission();

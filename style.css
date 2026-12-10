@@ -857,3 +857,57 @@ tbody th { font-weight: 400; font-size: calc(12px * var(--fs)); }
 .sky-times li.past b::before { content: "✓ "; }
 .sky-times li.now { color: #221e1f; background: var(--sun); border: 2px solid var(--cream); box-shadow: 2px 2px 0 rgba(0, 0, 0, .35); }
 @media (prefers-reduced-motion: reduce) { .sky-arm, .sky-body, .sky-bg.to, .sky-moon, .sky-stars { transition: none; } .sky-body { transition: none; } .sky-glow { animation: none; } }
+
+/* --- Lectura de calor (rediseño): cinta, medidor por segmentos que se llena hasta el nivel
+       y el resultado que aparece como sello --- */
+.reading-card-big { position: relative; width: min(100%, 330px); padding: 26px 16px 12px; overflow: visible; background: var(--cream); border: 4px solid var(--forest); box-shadow: 0 0 0 3px var(--cream), 6px 7px 0 3px rgba(0, 0, 0, .35); }
+.reading-ribbon { position: absolute; left: 50%; top: -16px; transform: translateX(-50%); margin: 0; padding: 5px 14px; white-space: nowrap; color: #221e1f; background: var(--sun); border: 2px solid var(--forest); box-shadow: 3px 3px 0 rgba(0, 0, 0, .3); font: 400 11px var(--font-pixel); letter-spacing: 1px; text-transform: uppercase; }
+.reading-ribbon::before, .reading-ribbon::after { content: ""; position: absolute; top: 6px; width: 9px; height: 100%; background: #d99a2b; border: 2px solid var(--forest); z-index: -1; }
+.reading-ribbon::before { left: -12px; } .reading-ribbon::after { right: -12px; }
+.reading-card-big h3 { margin: 4px 0 2px; font: 400 calc(18px * var(--fs))/1.2 var(--font-pixel); }
+.reading-head { height: 76px; margin: 0 0 6px; }
+.reading-pose { height: 72px; }
+.reading-thermo { height: 50px; }
+.reading-gauge { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 14px 4px 4px; padding: 4px; background: #0a2a22; box-shadow: 3px 3px 0 rgba(0, 0, 0, .25); }
+.reading-gauge span { height: 18px; background: rgba(255, 242, 217, .14); }
+.reading-gauge span.fill { background: var(--c); box-shadow: inset 0 4px 0 rgba(255, 255, 255, .35), inset 0 -4px 0 rgba(0, 0, 0, .15); animation: gauge-fill .18s steps(2) both; animation-delay: calc(.25s + var(--i) * .22s); }
+@keyframes gauge-fill { from { background: rgba(255, 242, 217, .14); box-shadow: none; } }
+.reading-gauge span.on { animation-name: gauge-fill, gauge-on; animation-duration: .18s, .5s; animation-delay: calc(.25s + var(--i) * .22s), calc(.45s + var(--i) * .22s); animation-iteration-count: 1, 2; }
+@keyframes gauge-on { 50% { filter: brightness(1.35); } }
+.reading-pointer { position: absolute; top: -13px; left: calc(4px + (100% - 8px) * (var(--at) + .5) / 4); width: 0; height: 0; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top: 9px solid var(--forest); animation: pointer-go .9s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes pointer-go { from { left: calc(4px + (100% - 8px) * .5 / 4); opacity: 0; } 20% { opacity: 1; } }
+.reading-scale { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0 8px 10px; }
+.reading-scale small { color: var(--muted); font: 400 9px var(--font-pixel); }
+.reading-scale small.on { color: var(--ink); }
+.reading-level { display: inline-block; margin: 0 0 4px; padding: 5px 16px; color: #221e1f; background: var(--lv); border: 3px solid var(--forest); box-shadow: 3px 3px 0 var(--forest); font: 400 calc(20px * var(--fs)) var(--font-pixel); transform: rotate(-3deg); animation: level-stamp .35s cubic-bezier(.2, 1.6, .4, 1) both; animation-delay: calc(.45s + var(--n) * .22s); }
+@keyframes level-stamp { from { transform: rotate(-3deg) scale(2.2); opacity: 0; } }
+.reading-note { margin: 2px 0 6px; color: var(--muted); font: 400 9px var(--font-pixel); }
+@media (prefers-reduced-motion: reduce) { .reading-gauge span, .reading-pointer, .reading-level { animation: none !important; } }
+
+/* --- Retoques visuales generales (mismo lenguaje que la Ventana y la lectura de calor) --- */
+/* Ventanas de información y decisiones: crema con borde verde, anillo crema y sombra pixel; aparecen con un rebote */
+dialog.mission-dialog { background: var(--cream); border: 4px solid var(--forest); box-shadow: 0 0 0 3px var(--cream), 7px 8px 0 3px rgba(0, 0, 0, .4); }
+dialog.mission-dialog[open] { animation: card-in .3s cubic-bezier(.2, 1.4, .4, 1); }
+.mission-dialog #choice-content > .pixel-label { display: inline-block; padding: 3px 9px; color: #221e1f; background: var(--sun); border: 2px solid var(--forest); box-shadow: 2px 2px 0 rgba(0, 0, 0, .25); }
+.mission-dialog .phone-card { background: var(--paper); border-width: 3px; box-shadow: 3px 3px 0 rgba(15, 61, 50, .18); }
+.mission-dialog .tips li { background: var(--paper); border: 2px solid var(--line); }
+/* Avisos: tarjeta crema que baja desde arriba, bajo la tarjeta de la misión */
+.layout-portrait .toast { top: calc(124px + env(safe-area-inset-top)); color: var(--ink); background: var(--cream); border: 3px solid var(--forest); box-shadow: 0 0 0 2px var(--cream), 4px 4px 0 2px rgba(0, 0, 0, .35); transform: translate(-50%, -14px); transition: opacity .2s, transform .3s cubic-bezier(.2, 1.5, .4, 1); }
+.layout-portrait .toast.show { transform: translate(-50%, 0); }
+/* Tabla de lecturas en celular: los nombres de lugar ya no se cortan a la mitad ("Pavimen-to") */
+@media (max-width: 480px) {
+    tbody th { width: 30%; overflow-wrap: normal; word-break: normal; hyphens: none; font-size: calc(9.5px * var(--fs)); line-height: 1.25; }
+}
+/* Pantalla final: los corazones aparecen uno a uno y los ganados laten una vez */
+.end-hearts figure { animation: card-in .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+.end-hearts figure:nth-child(2) { animation-delay: .12s; } .end-hearts figure:nth-child(3) { animation-delay: .24s; }
+.end-hearts figure:nth-child(4) { animation-delay: .36s; } .end-hearts figure:nth-child(5) { animation-delay: .48s; }
+.end-hearts figure:nth-child(6) { animation-delay: .6s; }
+.end-hearts .heart.on { animation: heart-beat .5s ease 1s 2; }
+@keyframes heart-beat { 50% { transform: scale(1.3); } }
+.end-art { animation: bob 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .end-hearts figure, .end-hearts .heart.on, .end-art { animation: none; } }
+/* Paso nuevo de la misión: la tarjeta salta y se marca en amarillo un momento */
+.objective.bump { animation: obj-bump .7s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes obj-bump { 0% { scale: .92; outline: 3px solid var(--sun); outline-offset: 2px; } 60% { outline: 3px solid var(--sun); outline-offset: 2px; } }
+@media (prefers-reduced-motion: reduce) { .objective.bump { animation: none; } }
