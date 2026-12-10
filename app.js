@@ -743,28 +743,72 @@ async function shutter(fn, title = "", hold = 1300) {
     const sh = $("#shutter");
     $("#shutter-title").innerHTML = title;
     sh.classList.toggle("with-title", !!title);
+    sh.classList.toggle("stage-mode", title.includes('class="stage"'));
     sh.classList.add("closed");
     Sound.door();
     await wait(title ? 650 : 330);
     await fn?.();
-    if (title) await wait(hold);
+    if (title) await (typeof hold === "function" ? hold() : wait(hold));
     sh.classList.remove("closed");
     await wait(330);
 }
 
-// Cielo del cambio de etapa: un arco con el sol en la posición de cada hora del día
-// (ángulo desde el horizonte derecho). De noche el sol se esconde y sale la luna.
-const SUN_ANGLE = { morning: 152, noon: 90, afternoon: 30, night: -16 };
-function skyDial(from, to) {
+// Cambio de etapa: escena de pantalla completa. El cielo cambia de color, el sol recorre
+// su arco hasta la nueva hora (de noche se esconde tras los edificios y salen la luna y
+// las estrellas), el reloj avanza, las ventanas de la ciudad se encienden al anochecer
+// y luego aparecen el nombre de la etapa y la misión que empieza.
+const SUN_ANGLE = { morning: 152, noon: 90, afternoon: 30, night: -18 };
+const clockMin = (k) => { const [h, m] = TIME_INFO[k].clock.split(":").map(Number); return h * 60 + m; };
+function stageScene(from, to, doneId) {
+    const t = TIME_INFO[to];
     const labels = TIMES.map((k) => {
         const cls = k === to ? "now" : TIMES.indexOf(k) < TIMES.indexOf(to) ? "past" : "";
         return `<li class="${cls}"><b>${TIME_INFO[k].label}</b>${TIME_INFO[k].clock}</li>`;
     }).join("");
     const marks = ["morning", "noon", "afternoon"].map((k) => `<i class="mark" style="--a:${SUN_ANGLE[k]}deg"></i>`).join("");
-    return `<div class="sky" data-from="${from}" data-to="${to}" style="--from:${SUN_ANGLE[from]}deg;--to:${SUN_ANGLE[to]}deg">
-        <div class="sky-bg from"></div><div class="sky-bg to"></div><div class="sky-stars"></div>
-        <div class="sky-arc"></div>${marks}<div class="sky-arm"><div class="sky-body"><div class="sky-glow"></div><div class="sky-sun"></div></div></div><div class="sky-moon"></div>
-        <div class="sky-ground"></div></div><ul class="sky-times">${labels}</ul>`;
+    // estrellas en posiciones fijas (siempre las mismas) con parpadeo desfasado
+    const stars = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37 + 11) % 97}%;top:${(i * 23 + 7) % 52}%;--d:${(i % 7) * .35}s"></i>`).join("");
+    const city = [[8, 46, 0], [13, 78, 1], [11, 58, 0], [16, 104, 1], [10, 64, 0], [14, 88, 1], [12, 52, 0], [16, 70, 1]]
+        .map(([w, h, alt]) => `<b class="${alt ? "alt" : ""}" style="--w:${w}%;--h:${h}px"></b>`).join("");
+    const letters = [...t.label].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("");
+    return `<div class="stage" data-from="${from}" data-to="${to}" style="--from:${SUN_ANGLE[from]}deg;--to:${SUN_ANGLE[to]}deg">
+        <div class="st-sky from"></div><div class="st-sky to"></div>
+        <div class="st-stars">${stars}</div>
+        <div class="st-clouds"><i style="--y:14%;--s:34s;--o:-6s"></i><i style="--y:27%;--s:46s;--o:-26s"></i><i style="--y:8%;--s:58s;--o:-40s"></i></div>
+        <div class="st-arc"></div>${marks}
+        <div class="st-arm"><div class="st-body"><div class="st-rays"></div><div class="st-glow"></div><div class="st-sun"></div></div></div>
+        <div class="st-moon"></div><div class="st-flash"></div>
+        <div class="st-city">${city}</div><div class="st-bushes"></div><div class="st-ground"></div>
+        <div class="st-done">✓ Misión ${doneId} completada</div>
+        <div class="st-clock" id="st-clock">${TIME_INFO[from].clock}</div>
+        <div class="st-info">
+            <h2 class="st-title">${letters}</h2>
+            <ul class="sky-times">${labels}</ul>
+            <p class="st-next"><small>Misión ${state.mission}</small>${esc(mission().title)}</p>
+            <p class="st-tap">Toca para continuar</p>
+        </div></div>`;
+}
+// Mueve el reloj desde la hora anterior a la nueva mientras el sol avanza
+function runStageClock(from, to) {
+    const a = clockMin(from), b = clockMin(to), t0 = performance.now() + 700, dur = 1900;
+    const tick = (now) => {
+        const el = $("#st-clock"); if (!el) return;
+        const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+        const m = Math.round((a + (b - a) * e) / 5) * 5;
+        el.textContent = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+        if (k < 1) requestAnimationFrame(tick); else { el.classList.add("arrived"); Sound.yes(); }
+    };
+    requestAnimationFrame(tick);
+}
+// Espera: al menos lo que dura la animación; después se cierra al tocar o sola a los pocos segundos
+function stageHold() {
+    if (reduce()) return wait(1500);
+    return new Promise((resolve) => {
+        const sh = $("#shutter"); let done = false;
+        const finish = () => { if (done) return; done = true; sh.removeEventListener("pointerdown", finish); resolve(); };
+        setTimeout(() => { sh.classList.add("can-skip"); sh.addEventListener("pointerdown", finish); }, 2800);
+        setTimeout(finish, 6500);
+    }).finally(() => $("#shutter").classList.remove("can-skip"));
 }
 
 /* ---------- Escenas (ilustraciones de cada lugar) ---------- */
@@ -1460,14 +1504,14 @@ async function completeMission(beforeOpen, afterOpen) {
     if (state.mission === 4) state.seen.salida = true;
     save();
     $("#dot-missions").hidden = false;
-    const t = TIME_INFO[state.time];
-    // El sol avanza por el cielo desde la hora anterior hasta la nueva
-    setTimeout(() => $("#shutter-title .sky")?.classList.add("go"), 700);
+    // Escena de cambio de etapa: el sol avanza por el cielo hasta la nueva hora
+    setTimeout(() => $("#shutter-title .stage")?.classList.add("go"), 700);
+    if (!reduce()) runStageClock(done.time, state.time);
     await shutter(async () => {
         await beforeOpen?.();
         renderExplore();
         renderHearts();
-    }, `<small>Misión ${done.id} completada</small>${skyDial(done.time, state.time)}<strong>${t.label}</strong><span>${t.clock}</span><em>Misión ${state.mission}: ${mission().title}</em>`, reduce() ? 1300 : 2900);
+    }, stageScene(done.time, state.time, done.id), stageHold);
     if (afterOpen) await afterOpen();
     renderExplore();
 }
