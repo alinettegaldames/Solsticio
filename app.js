@@ -231,7 +231,7 @@ const freshState = () => ({
     pos: { x: 17, y: 29, dir: "up", face: "left" }, lily: { x: 16, y: 29, face: "right" },
     time: "morning", mission: 1, step: 0, hearts: {}, readings: {}, prediction: null, shades: [], cards: [],
     mapUnlocked: false, visited: [18], seen: {}, decisions: {}, roomDone: false, finalAction: null,
-    finished: false, free: false, heat: 0, water: 2, found: [], settings: { size: "m", reduce: false, sound: true, music: true }
+    finished: false, free: false, heat: 0, water: 2, found: [], settings: { size: "m", reduce: false, sound: true, music: true, arrows: true }
 });
 let state = loadState();
 let screen = "home";
@@ -364,6 +364,9 @@ const targetPois = () => [...new Set(pendingTargets().map(rootOf))];
 let TS = 40;           // tamaño en pantalla de una casilla
 const STEP_MS = 190;
 let moving = false, heldDir = null, autoPath = null, walkFrame = 0, dogFrame = 0, lilyPose = null, heatEvent = false;
+// walking: hay un recorrido en curso (evita que se junten varios y Pipe salga corriendo)
+// joyAlt: con la perilla en diagonal, la otra dirección para seguir si la principal está bloqueada
+let walking = false, joyAlt = null;
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const walkFrames = {
     human: ["human-walk-1.png", "human-walk-2.png", "human-walk-3.png", "human-walk-4.png", "human-walk-5.png", "human-walk-6.png", "human-walk-7.png"],
@@ -496,12 +499,24 @@ async function stepTo(dir) {
     return true;
 }
 async function walkLoop() {
-    if (moving) return;
-    while (canControl() && (heldDir || autoPath?.length)) {
-        const dir = heldDir || autoPath.shift();
-        const ok = await stepTo(dir);
-        // Contra una pared: esperar un momento (antes se repetía sin pausa y congelaba el juego)
-        if (!ok) { autoPath = null; await new Promise((r) => setTimeout(r, STEP_MS)); }
+    // Un solo recorrido a la vez: antes, al chocar con una pared, cada movimiento del dedo
+    // (o cada repetición de la flecha) abría otro recorrido y al liberarse caminaban todos juntos.
+    if (walking || moving) return;
+    walking = true;
+    try {
+        while (canControl() && (heldDir || autoPath?.length)) {
+            const dir = heldDir || autoPath.shift();
+            let ok = await stepTo(dir);
+            // Perilla en diagonal contra una pared: deslizarse por la otra dirección
+            if (!ok && joyAlt && heldDir === dir) {
+                const [ax, ay] = DIRS[joyAlt];
+                if (walkable(state.pos.x + ax, state.pos.y + ay)) ok = await stepTo(joyAlt);
+            }
+            // Contra una pared: esperar un momento (antes se repetía sin pausa y congelaba el juego)
+            if (!ok) { autoPath = null; await new Promise((r) => setTimeout(r, STEP_MS)); }
+        }
+    } finally {
+        walking = false;
     }
     autoPath = null;
     poseIdle();
@@ -1643,11 +1658,12 @@ function applySettings() {
     const rm = $("#reduce-motion");
     rm.textContent = state.settings.reduce ? "Sí" : "No";
     rm.setAttribute("aria-pressed", String(state.settings.reduce));
-    for (const k of ["sound", "music"]) {
+    for (const k of ["sound", "music", "arrows"]) {
         const b = $(`#toggle-${k}`);
         b.textContent = state.settings[k] ? "Sí" : "No";
         b.setAttribute("aria-pressed", String(state.settings[k]));
     }
+    document.documentElement.classList.toggle("no-arrows", !state.settings.arrows);
     Sound.configure({ sound: state.settings.sound, music: state.settings.music });
 }
 
@@ -1685,7 +1701,7 @@ const joy = { id: null, x: 0, y: 0, active: false, used: false };
 const JOY_DEAD = 14, JOY_MAX = 44;
 function joyStop() {
     if (joy.active && heldDir) heldDir = null;
-    joy.id = null; joy.active = false;
+    joy.id = null; joy.active = false; joyAlt = null;
     $("#joystick").hidden = true;
 }
 $("#world").addEventListener("pointerdown", (e) => {
@@ -1709,8 +1725,12 @@ $("#world").addEventListener("pointermove", (e) => {
     if (!canControl()) { joyStop(); return; }
     const k = Math.min(1, JOY_MAX / Math.max(dist, 1));
     $("#joystick i").style.transform = `translate(${Math.round(dx * k)}px, ${Math.round(dy * k)}px)`;
-    const dir = dist < JOY_DEAD ? null : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
-    if (dir !== heldDir) { heldDir = dir; if (dir) walkLoop(); }
+    const horiz = Math.abs(dx) > Math.abs(dy);
+    const dir = dist < JOY_DEAD ? null : horiz ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+    const side = horiz ? dy : dx;
+    joyAlt = !dir || Math.abs(side) < JOY_DEAD * 0.6 ? null : horiz ? (side > 0 ? "down" : "up") : (side > 0 ? "right" : "left");
+    if (dir !== heldDir) heldDir = dir;
+    if (dir) walkLoop(); // si ya está caminando, no hace nada (sigue con la nueva dirección)
 });
 ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => $("#world").addEventListener(ev, (e) => { if (e.pointerId === joy.id) joyStop(); }));
 // Tocar el plano: Pipe camina hasta ahí
@@ -1783,6 +1803,7 @@ $$("#text-size button").forEach((b) => b.addEventListener("click", () => { state
 $("#reduce-motion").addEventListener("click", () => { state.settings.reduce = !state.settings.reduce; save(); applySettings(); });
 $("#toggle-sound").addEventListener("click", () => { state.settings.sound = !state.settings.sound; save(); applySettings(); });
 $("#toggle-music").addEventListener("click", () => { state.settings.music = !state.settings.music; save(); applySettings(); });
+$("#toggle-arrows").addEventListener("click", () => { state.settings.arrows = !state.settings.arrows; heldDir = null; save(); applySettings(); });
 // Toque suave en los botones (las flechas ya suenan con los pasos)
 document.addEventListener("click", (e) => {
     const b = e.target.closest("button, .hotspot");
