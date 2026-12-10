@@ -1679,8 +1679,43 @@ $$("#pad button").forEach((b) => {
     b.addEventListener("contextmenu", (e) => e.preventDefault());
 });
 $("#a-button").addEventListener("click", () => { if (poiAt(state.pos.x, state.pos.y)) tryEnter(); else openLilyMenu(); });
+// Perilla: apoyar el dedo en el plano y arrastrar hacia donde quieres caminar (sin soltar).
+// Un toque corto sin arrastrar sigue funcionando como antes (Pipe camina hasta ese punto).
+const joy = { id: null, x: 0, y: 0, active: false, used: false };
+const JOY_DEAD = 14, JOY_MAX = 44;
+function joyStop() {
+    if (joy.active && heldDir) heldDir = null;
+    joy.id = null; joy.active = false;
+    $("#joystick").hidden = true;
+}
+$("#world").addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".pad, .a-button, .objective") || joy.id !== null) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    joy.used = false;
+    if (!canControl() || performance.now() - lastDialogTap < 150) return;
+    joy.id = e.pointerId; joy.x = e.clientX; joy.y = e.clientY; joy.active = false;
+});
+$("#world").addEventListener("pointermove", (e) => {
+    if (e.pointerId !== joy.id) return;
+    const dx = e.clientX - joy.x, dy = e.clientY - joy.y, dist = Math.hypot(dx, dy);
+    if (!joy.active) {
+        if (dist < JOY_DEAD || !canControl()) return;
+        joy.active = joy.used = true; autoPath = null;
+        try { $("#world").setPointerCapture(e.pointerId); } catch { /* sin captura */ }
+        const r = $("#world").getBoundingClientRect(), base = $("#joystick");
+        base.style.left = `${joy.x - r.left}px`; base.style.top = `${joy.y - r.top}px`;
+        base.hidden = false;
+    }
+    if (!canControl()) { joyStop(); return; }
+    const k = Math.min(1, JOY_MAX / Math.max(dist, 1));
+    $("#joystick i").style.transform = `translate(${Math.round(dx * k)}px, ${Math.round(dy * k)}px)`;
+    const dir = dist < JOY_DEAD ? null : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+    if (dir !== heldDir) { heldDir = dir; if (dir) walkLoop(); }
+});
+["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => $("#world").addEventListener(ev, (e) => { if (e.pointerId === joy.id) joyStop(); }));
 // Tocar el plano: Pipe camina hasta ahí
 $("#world").addEventListener("click", (e) => {
+    if (joy.used) { joy.used = false; return; } // venía de arrastrar la perilla
     if (e.target.closest(".pad, .a-button, .objective")) return;
     if (!canControl()) return;
     const poi = e.target.closest("[data-poi]");
