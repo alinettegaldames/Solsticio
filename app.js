@@ -893,7 +893,6 @@ function renderSceneView() {
     $("#explore-title").textContent = s.name;
     $("#location-zone").textContent = zones[s.zone].toUpperCase();
     $("#ambient-chip").textContent = `${TIME_INFO[state.time].label} · ${TIME_INFO[state.time].clock}`;
-    $("#scene-view").dataset.time = state.time; // color del brillo del marco en vertical
     // Lily en su cama (habitación): diseño original de los cuatro estados
     const prop = $("#scene-prop");
     if (s.room) {
@@ -917,7 +916,6 @@ function fitScene() {
     const frame = $("#scene-stage"), img = $("#scene-image"), canvas = $("#scene-canvas");
     if (!frame.clientWidth) return;
     const ratio = img.naturalWidth ? img.naturalWidth / img.naturalHeight : 1.5;
-    if (document.documentElement.classList.contains("layout-portrait")) return fitWindow(frame, canvas, ratio);
     let w = frame.clientWidth, h = w / ratio;
     if (h > frame.clientHeight) { h = frame.clientHeight; w = h * ratio; }
     // En vertical la ilustración quedaba muy pequeña: se agranda para llenar el alto
@@ -933,26 +931,6 @@ function fitScene() {
     }
 }
 
-// Vertical, diseño "Ventana": la ilustración entera dentro de un marco pixel, entre la
-// misión (arriba) y los botones / diálogo (abajo), con la hora en una cinta sobre el marco.
-function fitWindow(frame, canvas, ratio) {
-    const view = $("#scene-view"), vr = view.getBoundingClientRect();
-    frame.classList.remove("pan");
-    const obj = $("#scene-objective").getBoundingClientRect();
-    const chipH = $("#ambient-chip").offsetHeight || 24;
-    const top = Math.max(60, obj.bottom - vr.top) + chipH + 16;
-    const bottom = Math.max(132, $("#scene-actions").offsetHeight + 26);
-    view.style.setProperty("--win-top", `${Math.round(top)}px`);
-    view.style.setProperty("--win-bottom", `${Math.round(bottom)}px`);
-    const side = 16;
-    let w = frame.clientWidth - side * 2, h = w / ratio;
-    const maxH = frame.clientHeight - top - bottom;
-    if (h > maxH) { h = Math.max(maxH, 80); w = h * ratio; } // pantallas muy bajas: igual cabe
-    canvas.style.width = `${Math.floor(w)}px`; canvas.style.height = `${Math.floor(h)}px`;
-    const cr = canvas.getBoundingClientRect();
-    view.style.setProperty("--ribbon-top", `${Math.round(cr.top - vr.top - chipH - 4)}px`);}
-// La tarjeta de la misión se puede abrir y cerrar: volver a acomodar la ventana
-if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fitScene)).observe($("#scene-objective"));
 
 /* ---------- Puntos interactivos dentro de la escena ---------- */
 const ICONS = { examinar: "ico-examinar.png", interactuar: "ico-interactuar.png", hablar: "ico-hablar.png", lectura: "obj-termometro.png", sombra: "obj-sombra.png" };

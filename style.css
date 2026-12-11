@@ -797,22 +797,6 @@ tbody th { font-weight: 400; font-size: calc(12px * var(--fs)); }
 .app.busy .scene-actions { visibility: hidden; }
 .scene-view .ambient-chip, .layout-landscape .scene-view .ambient-chip { top: 6px; right: 6px; z-index: 7; }
 
-/* --- Vertical: diseño "Ventana" ---
-   La ilustración se ve entera dentro de un marco pixel (sin recortar ni deslizar), con la hora
-   en una cinta sobre el marco y un brillo del color de la hora del día en el fondo verde. */
-.layout-portrait .scene-view { background: var(--forest); --glow: rgba(255, 200, 87, .4); }
-.layout-portrait .scene-view[data-time="noon"] { --glow: rgba(255, 240, 180, .42); }
-.layout-portrait .scene-view[data-time="afternoon"] { --glow: rgba(255, 150, 70, .5); }
-.layout-portrait .scene-view[data-time="night"] { --glow: rgba(120, 150, 255, .45); }
-.layout-portrait .scene-view::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(130% 55% at 50% 0%, var(--glow) 0%, transparent 70%), repeating-linear-gradient(45deg, rgba(255, 242, 217, .035) 0 4px, transparent 4px 8px); }
-.layout-portrait .scene-backdrop { display: none; }
-.layout-portrait .scene-frame { padding: var(--win-top, 100px) 16px var(--win-bottom, 132px); align-items: center; justify-content: center; overflow: visible; }
-.layout-portrait .scene-canvas { flex-shrink: 0; box-shadow: 0 0 0 2px #0a2a22, 0 0 0 7px var(--cream), 0 0 0 10px #0a2a22, 7px 8px 0 10px rgba(0, 0, 0, .35); }
-.layout-portrait .scene-view .ambient-chip { top: var(--ribbon-top, 70px); left: 50%; right: auto; transform: translateX(-50%); z-index: 7; padding: 5px 12px; color: #221e1f; background: var(--sun); border: 2px solid var(--cream); box-shadow: 3px 3px 0 rgba(0, 0, 0, .35); white-space: nowrap; }
-.layout-portrait .scene-view .ambient-chip::before, .layout-portrait .scene-view .ambient-chip::after { content: ""; position: absolute; top: 5px; width: 8px; height: 100%; background: #d99a2b; z-index: -1; }
-.layout-portrait .scene-view .ambient-chip::before { left: -11px; }
-.layout-portrait .scene-view .ambient-chip::after { right: -11px; }
 /* Botones de la escena en vertical: abajo a la derecha, con el mismo estilo pixel
    (crema, borde verde y sombra) que la tarjeta de la misión y la cinta de la hora */
 .layout-portrait .scene-actions { align-self: flex-end; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; margin: 0 4px 4px 0; }
