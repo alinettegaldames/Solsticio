@@ -231,7 +231,7 @@ const freshState = () => ({
     pos: { x: 17, y: 29, dir: "up", face: "left" }, lily: { x: 16, y: 29, face: "right" },
     time: "morning", mission: 1, step: 0, hearts: {}, readings: {}, prediction: null, shades: [], cards: [],
     mapUnlocked: false, visited: [18], seen: {}, decisions: {}, roomDone: false, finalAction: null,
-    finished: false, free: false, heat: 0, water: 2, found: [], settings: { size: "m", reduce: false, sound: true, music: true }
+    finished: false, free: false, heat: 0, water: 2, found: [], settings: { size: "m", reduce: false, sound: true, music: true, arrows: true }
 });
 let state = loadState();
 let screen = "home";
@@ -364,6 +364,9 @@ const targetPois = () => [...new Set(pendingTargets().map(rootOf))];
 let TS = 40;           // tamaño en pantalla de una casilla
 const STEP_MS = 190;
 let moving = false, heldDir = null, autoPath = null, walkFrame = 0, dogFrame = 0, lilyPose = null, heatEvent = false;
+// walking: hay un recorrido en curso (evita que se junten varios y Pipe salga corriendo)
+// joyAlt: con la perilla en diagonal, la otra dirección para seguir si la principal está bloqueada
+let walking = false, joyAlt = null;
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const walkFrames = {
     human: ["human-walk-1.png", "human-walk-2.png", "human-walk-3.png", "human-walk-4.png", "human-walk-5.png", "human-walk-6.png", "human-walk-7.png"],
@@ -496,12 +499,24 @@ async function stepTo(dir) {
     return true;
 }
 async function walkLoop() {
-    if (moving) return;
-    while (canControl() && (heldDir || autoPath?.length)) {
-        const dir = heldDir || autoPath.shift();
-        const ok = await stepTo(dir);
-        // Contra una pared: esperar un momento (antes se repetía sin pausa y congelaba el juego)
-        if (!ok) { autoPath = null; await new Promise((r) => setTimeout(r, STEP_MS)); }
+    // Un solo recorrido a la vez: antes, al chocar con una pared, cada movimiento del dedo
+    // (o cada repetición de la flecha) abría otro recorrido y al liberarse caminaban todos juntos.
+    if (walking || moving) return;
+    walking = true;
+    try {
+        while (canControl() && (heldDir || autoPath?.length)) {
+            const dir = heldDir || autoPath.shift();
+            let ok = await stepTo(dir);
+            // Perilla en diagonal contra una pared: deslizarse por la otra dirección
+            if (!ok && joyAlt && heldDir === dir) {
+                const [ax, ay] = DIRS[joyAlt];
+                if (walkable(state.pos.x + ax, state.pos.y + ay)) ok = await stepTo(joyAlt);
+            }
+            // Contra una pared: esperar un momento (antes se repetía sin pausa y congelaba el juego)
+            if (!ok) { autoPath = null; await new Promise((r) => setTimeout(r, STEP_MS)); }
+        }
+    } finally {
+        walking = false;
     }
     autoPath = null;
     poseIdle();
@@ -724,17 +739,89 @@ setInterval(() => {
 }, 1000);
 
 /* ---------- Transiciones ---------- */
-async function shutter(fn, title = "") {
+async function shutter(fn, title = "", hold = 1300) {
     const sh = $("#shutter");
     $("#shutter-title").innerHTML = title;
     sh.classList.toggle("with-title", !!title);
+    sh.classList.toggle("stage-mode", title.includes('class="stage"'));
     sh.classList.add("closed");
     Sound.door();
     await wait(title ? 650 : 330);
     await fn?.();
-    if (title) await wait(1300);
+    if (title) await (typeof hold === "function" ? hold() : wait(hold));
     sh.classList.remove("closed");
     await wait(330);
+}
+
+// Cambio de etapa: escena de pantalla completa. El cielo cambia de color, el sol recorre
+// su arco hasta la nueva hora (de noche se esconde tras los edificios y salen la luna y
+// las estrellas), el reloj avanza, las ventanas de la ciudad se encienden al anochecer
+// y luego aparecen el nombre de la etapa y la misión que empieza.
+const SUN_ANGLE = { morning: 152, noon: 90, afternoon: 30, night: -18 };
+const clockMin = (k) => { const [h, m] = TIME_INFO[k].clock.split(":").map(Number); return h * 60 + m; };
+function stageScene(from, to, doneId) {
+    const t = TIME_INFO[to];
+    const labels = TIMES.map((k) => {
+        const cls = k === to ? "now" : TIMES.indexOf(k) < TIMES.indexOf(to) ? "past" : "";
+        return `<li class="${cls}"><b>${TIME_INFO[k].label}</b>${TIME_INFO[k].clock}</li>`;
+    }).join("");
+    const marks = ["morning", "noon", "afternoon"].map((k) => `<i class="mark" style="--a:${SUN_ANGLE[k]}deg"></i>`).join("");
+    // estrellas en posiciones fijas (siempre las mismas) con parpadeo desfasado
+    const stars = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37 + 11) % 97}%;top:${(i * 23 + 7) % 52}%;--d:${(i % 7) * .35}s"></i>`).join("");
+    const city = [[8, 46, 0], [13, 78, 1], [11, 58, 0], [16, 104, 1], [10, 64, 0], [14, 88, 1], [12, 52, 0], [16, 70, 1]]
+        .map(([w, h, alt]) => `<b class="${alt ? "alt" : ""}" style="--w:${w}%;--h:${h}px"></b>`).join("");
+    const letters = [...t.label].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("");
+    return `<div class="stage" data-from="${from}" data-to="${to}" style="--from:${SUN_ANGLE[from]}deg;--to:${SUN_ANGLE[to]}deg">
+        <div class="st-sky from"></div><div class="st-sky to"></div>
+        <div class="st-stars">${stars}</div>
+        <div class="st-clouds"><i style="--y:14%;--s:34s;--o:-6s"></i><i style="--y:27%;--s:46s;--o:-26s"></i><i style="--y:8%;--s:58s;--o:-40s"></i></div>
+        <div class="st-arc"></div>${marks}
+        <div class="st-arm"><div class="st-body"><div class="st-rays"></div><div class="st-glow"></div><div class="st-sun"></div></div></div>
+        <div class="st-moon"></div><div class="st-flash"></div>
+        <div class="st-city">${city}</div><div class="st-bushes"></div><div class="st-ground"></div>
+        <div class="st-done">✓ Misión ${doneId} completada</div>
+        <div class="st-clock" id="st-clock">${TIME_INFO[from].clock}</div>
+        <div class="st-info">
+            <h2 class="st-title">${letters}</h2>
+            <ul class="sky-times">${labels}</ul>
+            <p class="st-next"><small>Misión ${state.mission}</small>${esc(mission().title)}</p>
+            <p class="st-tap">Toca para continuar</p>
+        </div></div>`;
+}
+// Mueve el reloj desde la hora anterior a la nueva mientras el sol avanza
+function runStageClock(from, to) {
+    const a = clockMin(from), b = clockMin(to), t0 = performance.now() + 700, dur = 1900;
+    const tick = (now) => {
+        const el = $("#st-clock"); if (!el) return;
+        const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+        const m = Math.round((a + (b - a) * e) / 5) * 5;
+        el.textContent = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+        if (k < 1) requestAnimationFrame(tick); else { el.classList.add("arrived"); Sound.yes(); }
+    };
+    requestAnimationFrame(tick);
+}
+// Espera: al menos lo que dura la animación; después se cierra al tocar o sola a los pocos segundos
+function stageHold() {
+    if (reduce()) return wait(1500);
+    return new Promise((resolve) => {
+        const sh = $("#shutter"); let done = false;
+        const onKey = (e) => { if (["Enter", " ", "Escape"].includes(e.key)) { e.preventDefault(); finish(); } };
+        const finish = (e) => {
+            if (done) return; done = true;
+            sh.removeEventListener("pointerdown", finish); document.removeEventListener("keydown", onKey, true);
+            // El toque que cierra la escena no debe llegar al juego que queda debajo:
+            // se descarta solo ese clic (el siguiente toque ya funciona normal)
+            if (e) {
+                const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); off(); };
+                const off = () => document.removeEventListener("click", swallow, true);
+                document.addEventListener("click", swallow, true); setTimeout(off, 450);
+            }
+            resolve();
+        };
+        // Se puede continuar tocando la pantalla o con Enter, Espacio o Escape
+        setTimeout(() => { if (done) return; sh.classList.add("can-skip"); sh.addEventListener("pointerdown", finish); document.addEventListener("keydown", onKey, true); }, 2800);
+        setTimeout(() => finish(), 6500);
+    }).finally(() => $("#shutter").classList.remove("can-skip"));
 }
 
 /* ---------- Escenas (ilustraciones de cada lugar) ---------- */
@@ -844,6 +931,7 @@ function fitScene() {
     }
 }
 
+
 /* ---------- Puntos interactivos dentro de la escena ---------- */
 const ICONS = { examinar: "ico-examinar.png", interactuar: "ico-interactuar.png", hablar: "ico-hablar.png", lectura: "obj-termometro.png", sombra: "obj-sombra.png" };
 function hotspotsFor(id) {
@@ -911,9 +999,18 @@ const GLOBOS = {
     "¡GENIAL!": "cool", "¡GRACIAS!": "thanks", "¡MUCHAS GRACIAS!": "thank-you", "¡CHAO!": "bye"
 };
 const GLOBO_SOUND = { "¡SÍ!": "yes", "¡OK!": "yes", "¡VAMOS!": "yes", "¡UPS!": "no", "¡GUAU!": "bark", "¡GRACIAS!": "drink", "¡MUCHAS GRACIAS!": "heart" };
-function bubble(text, who = "pipe", ms = 1800) {
-    if (GLOBO_SOUND[text]) Sound[GLOBO_SOUND[text]]();
+function bubble(text, who = "pipe", ms = 1800, waited = false) {
+    if (!waited && GLOBO_SOUND[text]) Sound[GLOBO_SOUND[text]]();
     if (reduce()) return;
+    const inMap = screen === "explore" && !state.inScene && !$("#world").hidden;
+    const boxOpen = !$("#dialog-box").hidden;
+    // En las ilustraciones no hay personajes: el globo sale solo del retrato de la caja de
+    // diálogo. Si la caja todavía no aparece (p. ej. al ganar un corazón justo antes de
+    // hablar), se espera un momento; si no aparece, no se muestra globo (ya suena y avisa).
+    if (!inMap && !boxOpen) {
+        if (!waited && state.inScene) setTimeout(() => { if (!$("#dialog-box").hidden) bubble(text, who, ms, true); }, 400);
+        if (state.inScene) return;
+    }
     const layer = $("#say-layer");
     const el = document.createElement("div");
     el.className = "say-bubble";
@@ -921,31 +1018,19 @@ function bubble(text, who = "pipe", ms = 1800) {
     else el.textContent = text;
     const main = $("#game-screen").getBoundingClientRect();
     let anchor = null;
-    if (screen === "explore" && !state.inScene && !$("#world").hidden) anchor = $(who === "lily" ? "#lily-img" : "#pipe-img");
-    else if (!$("#dialog-box").hidden) { anchor = $("#dialog-portrait"); el.classList.add("from-box"); }
+    if (inMap) anchor = $(who === "lily" ? "#lily-img" : "#pipe-img");
+    else if (boxOpen) { anchor = $("#dialog-portrait"); el.classList.add("from-box"); }
     if (anchor) {
         const r = anchor.getBoundingClientRect();
         el.style.left = `${r.left - main.left + r.width * 0.35}px`;
         el.style.top = `${r.top - main.top - 4}px`;
-    } else if (state.inScene && $("#scene-stage").offsetParent) {
-        // En las ilustraciones no hay personajes caminando: Pipe (o Lily) aparece pequeño
-        // en la esquina de la escena y el globo sale desde su cabeza
-        const r = $("#scene-stage").getBoundingClientRect();
-        const h = who === "lily" ? 44 : 72;
-        const f = $("#scene-stage").closest(".scene-frame")?.getBoundingClientRect() || r;
-        const x = Math.max(r.left, f.left, main.left) - main.left + 12;
-        const y = Math.min(r.bottom, f.bottom, main.bottom) - main.top - 8;
-        const mini = document.createElement("img");
-        mini.className = "say-mini";
-        mini.alt = "";
-        mini.src = who === "lily" ? FRAMES + "dog-idle.png" : pendingPose ? `${ACC}${pendingPose}.png` : FRAMES + "human-idle.png";
-        mini.style.cssText = `left:${x}px;top:${y}px;height:${h}px`;
-        layer.appendChild(mini);
-        setTimeout(() => mini.classList.add("out"), ms);
-        setTimeout(() => mini.remove(), ms + 300);
-        el.style.left = `${x + h * 0.25}px`; el.style.top = `${y - h + 4}px`;
-    } else { el.style.left = "18px"; el.style.top = "70px"; }
+    } else return; // sin personaje ni diálogo del que salir: no se muestra un globo suelto
     layer.appendChild(el);
+    // Que el globo no quede cortado en los bordes de la pantalla (personaje en una orilla)
+    const bw = el.offsetWidth, bh = el.offsetHeight, x0 = parseFloat(el.style.left), y0 = parseFloat(el.style.top);
+    const minX = 4 + bw * 0.12, maxX = main.width - 4 - bw * 0.88;
+    el.style.left = `${Math.max(minX, Math.min(maxX, x0))}px`;
+    el.style.top = `${Math.max(4 + bh, y0)}px`;
     setTimeout(() => el.classList.add("out"), ms);
     setTimeout(() => el.remove(), ms + 300);
 }
@@ -1111,15 +1196,21 @@ function showReading(name, lv, pose = "pipe-agachado") {
         const order = ["fresco", "templado", "calido", "muy"];
         const key = Object.keys(LEVELS).find((k) => LEVELS[k] === lv);
         Sound.reading(order.indexOf(key));
-        pop.innerHTML = `<div class="reading-card-big" style="--lv:${lv.color}">
-            <p class="pixel-label">Lectura de calor · dato del juego</p>
+        const idx = order.indexOf(key);
+        pop.innerHTML = `<div class="reading-card-big" style="--lv:${lv.color};--n:${idx + 1}">
+            <p class="reading-ribbon">Lectura de calor</p>
+            <h3>${esc(name)}</h3>
             <div class="reading-head">
                 <img class="sprite-image reading-pose" src="${ACC}${pose}.png" alt="Pipe mide">
                 <img class="reading-thermo" src="${UI}obj-termometro.png" alt="">
             </div>
-            <h3>${esc(name)}</h3>
+            <div class="reading-gauge" aria-hidden="true">
+                <i class="reading-pointer" style="--at:${idx}"></i>
+                ${order.map((k, i) => `<span class="${i <= idx ? "fill" : ""} ${k === key ? "on" : ""}" style="--c:${LEVELS[k].color};--i:${i}"></span>`).join("")}
+            </div>
+            <div class="reading-scale">${order.map((k) => `<small class="${k === key ? "on" : ""}">${LEVELS[k].label}</small>`).join("")}</div>
             <div class="reading-level">${lv.label}</div>
-            <div class="reading-scale">${order.map((k) => `<span class="${k === key ? "on" : ""}" style="--c:${LEVELS[k].color}">${LEVELS[k].label}</span>`).join("")}</div>
+            <p class="reading-note">Dato ilustrativo del juego</p>
             <button class="img-button" type="button" id="reading-ok"><img src="${UI}btn-aceptar.png" alt="Aceptar"></button>
         </div>`;
         pop.hidden = false;
@@ -1392,6 +1483,8 @@ function nextStep() {
     save();
     renderExplore();
     if (step()) toast(`Siguiente: ${step().text}`);
+    // La tarjeta de la misión da un pequeño salto para avisar que cambió el paso
+    $$(".objective").forEach((o) => { o.classList.remove("bump"); void o.offsetWidth; o.classList.add("bump"); });
 }
 async function completeMission(beforeOpen, afterOpen) {
     const done = mission();
@@ -1402,12 +1495,14 @@ async function completeMission(beforeOpen, afterOpen) {
     if (state.mission === 4) state.seen.salida = true;
     save();
     $("#dot-missions").hidden = false;
-    const t = TIME_INFO[state.time];
+    // Escena de cambio de etapa: el sol avanza por el cielo hasta la nueva hora
+    setTimeout(() => $("#shutter-title .stage")?.classList.add("go"), 700);
+    if (!reduce()) runStageClock(done.time, state.time);
     await shutter(async () => {
         await beforeOpen?.();
         renderExplore();
         renderHearts();
-    }, `<small>Misión ${done.id} completada</small><strong>${t.icon} ${t.label}</strong><span>${t.clock}</span><em>Misión ${state.mission}: ${mission().title}</em>`);
+    }, stageScene(done.time, state.time, done.id), stageHold);
     if (afterOpen) await afterOpen();
     renderExplore();
 }
@@ -1643,11 +1738,12 @@ function applySettings() {
     const rm = $("#reduce-motion");
     rm.textContent = state.settings.reduce ? "Sí" : "No";
     rm.setAttribute("aria-pressed", String(state.settings.reduce));
-    for (const k of ["sound", "music"]) {
+    for (const k of ["sound", "music", "arrows"]) {
         const b = $(`#toggle-${k}`);
         b.textContent = state.settings[k] ? "Sí" : "No";
         b.setAttribute("aria-pressed", String(state.settings[k]));
     }
+    document.documentElement.classList.toggle("no-arrows", !state.settings.arrows);
     Sound.configure({ sound: state.settings.sound, music: state.settings.music });
 }
 
@@ -1679,8 +1775,50 @@ $$("#pad button").forEach((b) => {
     b.addEventListener("contextmenu", (e) => e.preventDefault());
 });
 $("#a-button").addEventListener("click", () => { if (poiAt(state.pos.x, state.pos.y)) tryEnter(); else openLilyMenu(); });
+// Perilla: apoyar el dedo en el plano y arrastrar hacia donde quieres caminar (sin soltar).
+// Un toque corto sin arrastrar sigue funcionando como antes (Pipe camina hasta ese punto).
+const joy = { id: null, x: 0, y: 0, active: false, used: false };
+const JOY_DEAD = 14, JOY_MAX = 44;
+function joyStop() {
+    if (joy.active && heldDir) heldDir = null;
+    joy.id = null; joy.active = false; joyAlt = null;
+    $("#joystick").hidden = true;
+}
+$("#world").addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".pad, .a-button, .objective") || joy.id !== null) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    joy.used = false;
+    if (!canControl() || performance.now() - lastDialogTap < 150) return;
+    joy.id = e.pointerId; joy.x = e.clientX; joy.y = e.clientY; joy.active = false;
+});
+$("#world").addEventListener("pointermove", (e) => {
+    if (e.pointerId !== joy.id) return;
+    const dx = e.clientX - joy.x, dy = e.clientY - joy.y, dist = Math.hypot(dx, dy);
+    if (!joy.active) {
+        if (dist < JOY_DEAD || !canControl()) return;
+        joy.active = joy.used = true; autoPath = null;
+        try { $("#world").setPointerCapture(e.pointerId); } catch { /* sin captura */ }
+        const r = $("#world").getBoundingClientRect(), base = $("#joystick");
+        base.style.left = `${joy.x - r.left}px`; base.style.top = `${joy.y - r.top}px`;
+        base.hidden = false;
+    }
+    if (!canControl()) { joyStop(); return; }
+    const k = Math.min(1, JOY_MAX / Math.max(dist, 1));
+    $("#joystick i").style.transform = `translate(${Math.round(dx * k)}px, ${Math.round(dy * k)}px)`;
+    const horiz = Math.abs(dx) > Math.abs(dy);
+    const dir = dist < JOY_DEAD ? null : horiz ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+    const side = horiz ? dy : dx;
+    joyAlt = !dir || Math.abs(side) < JOY_DEAD * 0.6 ? null : horiz ? (side > 0 ? "down" : "up") : (side > 0 ? "right" : "left");
+    if (dir !== heldDir) heldDir = dir;
+    if (dir) walkLoop(); // si ya está caminando, no hace nada (sigue con la nueva dirección)
+});
+// Se escucha en toda la ventana: si se suelta fuera del plano (p. ej. sobre un diálogo que
+// acaba de abrirse), la perilla igual se libera y no queda bloqueada.
+["pointerup", "pointercancel"].forEach((ev) => window.addEventListener(ev, (e) => { if (e.pointerId === joy.id) joyStop(); }));
+$("#world").addEventListener("lostpointercapture", (e) => { if (e.pointerId === joy.id) joyStop(); });
 // Tocar el plano: Pipe camina hasta ahí
 $("#world").addEventListener("click", (e) => {
+    if (joy.used) { joy.used = false; return; } // venía de arrastrar la perilla
     if (e.target.closest(".pad, .a-button, .objective")) return;
     if (!canControl()) return;
     const poi = e.target.closest("[data-poi]");
@@ -1748,6 +1886,7 @@ $$("#text-size button").forEach((b) => b.addEventListener("click", () => { state
 $("#reduce-motion").addEventListener("click", () => { state.settings.reduce = !state.settings.reduce; save(); applySettings(); });
 $("#toggle-sound").addEventListener("click", () => { state.settings.sound = !state.settings.sound; save(); applySettings(); });
 $("#toggle-music").addEventListener("click", () => { state.settings.music = !state.settings.music; save(); applySettings(); });
+$("#toggle-arrows").addEventListener("click", () => { state.settings.arrows = !state.settings.arrows; heldDir = null; save(); applySettings(); });
 // Toque suave en los botones (las flechas ya suenan con los pasos)
 document.addEventListener("click", (e) => {
     const b = e.target.closest("button, .hotspot");

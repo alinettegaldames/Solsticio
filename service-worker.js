@@ -1,4 +1,4 @@
-const CACHE_NAME = "solsticio-v17";
+const CACHE_NAME = "solsticio-v18";
 const APP_SHELL = [
     "./",
     "./index.html",
@@ -32,7 +32,7 @@ const APP_SHELL = [
     "./assets/sprites/frames/dog-walk-5.png",
     "./assets/sprites/frames/dog-interact.png",
     "./assets/sprites/frames/dog-rest.png",
-    "./assets/Pixel app/Pixel app/Plaza maÃ±ana/Entrada plaza maÃ±ana.png"
+    "./assets/Pixel app/Pixel app/Plaza mañana/Entrada plaza mañana.png"
 ];
 
 self.addEventListener("install", (event) => {

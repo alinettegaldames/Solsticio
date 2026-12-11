@@ -1,0 +1,55 @@
+# Publica el juego como página web en GitHub Pages (gratis):
+#   https://alinettegaldames.github.io/Solsticio/
+# Se abre desde cualquier teléfono (Android o iPhone) escaneando el QR, y se puede
+# "Agregar a pantalla de inicio" para que quede como una app con su ícono.
+#
+# Se actualiza sola cada vez que hay cambios en main.
+# Para activarla una vez: Settings → Pages → Source: "GitHub Actions".
+name: Publicar juego web (GitHub Pages)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Preparar el juego (solo los archivos que usa)
+        run: |
+          node scripts/build-www.mjs
+          # Versión web: siempre en vertical y con el nombre "Solsticio"
+          printf '// Versión web\nwindow.SOLSTICIO_LAYOUT = "portrait";\n' > www/config.js
+          node -e '
+            const fs = require("fs"), p = "www/manifest.webmanifest";
+            const m = JSON.parse(fs.readFileSync(p, "utf8"));
+            m.name = "Solsticio"; m.orientation = "portrait";
+            fs.writeFileSync(p, JSON.stringify(m, null, 2));
+          '
+          touch www/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
